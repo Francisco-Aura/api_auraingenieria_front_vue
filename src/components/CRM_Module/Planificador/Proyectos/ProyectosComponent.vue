@@ -3,26 +3,28 @@
     <aside v-if="!creando" class="sidebar">
       <button v-if="conVolver" type="button" class="link back-inicio" @click="$emit('volver')">← Volver a inicio</button>
       <h1>Proyectos</h1>
+      <input v-if="conBuscador" v-model="consulta" type="search" class="proyecto-buscador" placeholder="Buscar proyecto…" aria-label="Buscar proyecto" autocomplete="off">
       <ul class="proyecto-lista">
-        <li v-for="p in abiertos" :key="p.id" :class="{ active: p.id === seleccionadoId }">
+        <li v-for="p in abiertosVisibles" :key="p.id" :class="{ active: p.id === seleccionadoId }">
           <button type="button" class="link" @click="elegir(p.id)">{{ p.name }}<span v-if="!p.contract_generated_at && p.contract_generated_at !== undefined" class="pendiente-etiqueta" title="Contrato pendiente de generar">contrato</span></button>
           <button type="button" class="icon-btn" title="Eliminar proyecto" @click="eliminando = p">×</button>
         </li>
-        <li v-for="d in borradores" :key="d.id" class="borrador-entrada">
+        <li v-for="d in borradoresVisibles" :key="d.id" class="borrador-entrada">
           <button type="button" class="link" :title="'Seguir con el borrador (' + (d.updated_by || 'alguien') + ', ' + horaBorrador(d.updated_at) + ')'" @click="abrirBorrador(d.id)">📝 {{ d.name || 'Proyecto sin nombre' }} <span class="borrador-etiqueta">borrador</span></button>
           <button type="button" class="icon-btn" title="Descartar el borrador" @click="descartarBorrador(d)">×</button>
         </li>
         <li v-if="proyectos.length === 0 && borradores.length === 0" class="muted empty">Aún no hay proyectos.</li>
+        <li v-else-if="textoBuscado && sinResultados" class="muted empty">Ningún proyecto coincide.</li>
         <li v-else-if="abiertos.length === 0 && borradores.length === 0" class="muted empty">No hay proyectos en curso.</li>
       </ul>
       <button type="button" class="wide" @click="borradorAbierto = null; datosPropuesta = null; creando = true">+ Nuevo proyecto</button>
 
-      <template v-if="terminados.length > 0">
-        <button type="button" class="archivado-alternar" :aria-expanded="verTerminados || terminadoAbierto" @click="verTerminados = !verTerminados">
-          <span aria-hidden="true">{{ verTerminados || terminadoAbierto ? '▾' : '▸' }}</span> Finalizados ({{ terminados.length }})
+      <template v-if="terminadosVisibles.length > 0">
+        <button type="button" class="archivado-alternar" :aria-expanded="terminadosAbiertos" @click="verTerminados = !verTerminados">
+          <span aria-hidden="true">{{ terminadosAbiertos ? '▾' : '▸' }}</span> Finalizados ({{ terminadosVisibles.length }})
         </button>
-        <ul v-if="verTerminados || terminadoAbierto" class="proyecto-lista archivado-lista">
-          <li v-for="p in terminados" :key="p.id" :class="{ active: p.id === seleccionadoId }">
+        <ul v-if="terminadosAbiertos" class="proyecto-lista archivado-lista">
+          <li v-for="p in terminadosVisibles" :key="p.id" :class="{ active: p.id === seleccionadoId }">
             <button type="button" class="link" @click="elegir(p.id)">{{ p.name }}<span v-if="!p.contract_generated_at && p.contract_generated_at !== undefined" class="pendiente-etiqueta" title="Contrato pendiente de generar">contrato</span></button>
             <button type="button" class="icon-btn" title="Eliminar proyecto" @click="eliminando = p">×</button>
           </li>
@@ -135,7 +137,7 @@ export default {
   data() {
     return {
       proyectos: [], plantillas: [], borradores: [], seleccionadoId: null, cargadasDe: null, tareas: [], seleccion: null, contrato: null, camposContrato: [], editandoProyecto: false, estadoDropbox: null,
-      creando: false, borradorAbierto: null, datosPropuesta: null, verTerminados: false, eliminando: null, dialogo: null, error: null, ocupado: false,
+      creando: false, borradorAbierto: null, datosPropuesta: null, verTerminados: false, consulta: '', eliminando: null, dialogo: null, error: null, ocupado: false,
       seccion: 'tareas', vista: 'cronograma', versionActividad: 0, inicioPlantilla: todayStr(),
       tareaNombre: '', tareaInicio: todayStr(), tareaFin: todayStr()
     }
@@ -153,6 +155,15 @@ export default {
     abiertos() { return this.proyectos.filter((p) => !this.esTerminado(p)) },
     terminados() { return this.proyectos.filter((p) => this.esTerminado(p)) },
     terminadoAbierto() { return !!this.seleccionado && this.esTerminado(this.seleccionado) },
+    // Buscador de la lista: solo aparece cuando la lista ya es larga; busca por nombre y descripción, sin tildes ni mayúsculas
+    conBuscador() { return this.proyectos.length + this.borradores.length > 5 || this.consulta !== '' },
+    textoBuscado() { return this.consulta.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim() },
+    abiertosVisibles() { return this.filtrar(this.abiertos, (p) => p.name + ' ' + (p.description || '')) },
+    terminadosVisibles() { return this.filtrar(this.terminados, (p) => p.name + ' ' + (p.description || '')) },
+    borradoresVisibles() { return this.filtrar(this.borradores, (d) => d.name || 'Proyecto sin nombre') },
+    sinResultados() { return this.abiertosVisibles.length + this.borradoresVisibles.length + this.terminadosVisibles.length === 0 },
+    // Al buscar, los finalizados que coinciden se muestran sin tener que desplegarlos
+    terminadosAbiertos() { return this.verTerminados || this.terminadoAbierto || this.textoBuscado !== '' },
     acciones() { return this.accionesDe(this.seleccion && this.seleccion.kind === 'task' ? this.seleccion.id : '') }
   },
   watch: {
@@ -181,6 +192,15 @@ export default {
   methods: {
     horaBorrador,
     levelOf,
+    // Deja de la lista solo lo que contiene el texto buscado (todas las palabras, en cualquier orden)
+    filtrar(lista, textoDe) {
+      const palabras = this.textoBuscado.split(/\s+/).filter(Boolean)
+      if (palabras.length === 0) return lista
+      return lista.filter((x) => {
+        const texto = String(textoDe(x)).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        return palabras.every((w) => texto.includes(w))
+      })
+    },
     esTerminado(p) {
       return p.id === this.seleccionadoId && this.cargadasDe === p.id && this.tareas.length > 0 ? this.tareas.every((t) => t.status === 'done') : !!p.finished
     },

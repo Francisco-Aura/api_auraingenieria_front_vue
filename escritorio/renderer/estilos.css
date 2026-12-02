@@ -201,6 +201,11 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 .tarea:hover { background: var(--fondo-2); }
 .tarea.corriendo { background: var(--fondo-2); }
 .tarea-info { flex: 1; min-width: 0; }
+/* Trabajo general: una fila por tipo que se despliega en una por cliente */
+.tarea.grupo { cursor: pointer; font-weight: 600; border-left-color: var(--borde); padding-right: 40px; }
+.tarea.grupo:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+.tarea.hija { margin-left: 14px; }
+.grupo-flecha { display: inline-block; width: 14px; color: var(--texto-2); }
 .tarea-titulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tarea-meta { font-size: 11.5px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tarea-meta .vencida { color: var(--peligro); font-weight: 600; }
@@ -214,12 +219,14 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
   border-radius: 50%;
   background: var(--acento);
   color: var(--sobre-acento);
-  font-size: 11px;
-  padding-left: 2px;
+  display: grid;
+  place-items: center;
+  padding: 0;
 }
+.btn-play svg { display: block; fill: currentColor; }
 .btn-play:hover { background: var(--acento-2); }
 .btn-play:disabled { opacity: .5; cursor: default; }
-.btn-play.parar { background: var(--fondo); border: 2px solid var(--ok); color: var(--ok); padding: 0; }
+.btn-play.parar { background: var(--fondo); border: 2px solid var(--ok); color: var(--ok); }
 
 .vacio { padding: 18px 8px; text-align: center; color: var(--texto-2); }
 
@@ -242,8 +249,18 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 .widget.minimo .cabecera,
 .widget.minimo .vista,
 .widget.minimo .aviso { display: none; }
+/* Un solo aspecto: la píldora siempre abajo y, encima, el panel que toque (lista de tareas, login, ajustes, CUPS, llamadas…) */
+.widget .cabecera { order: 1; }
+.widget .aviso { order: 2; }
+.widget .vista { order: 3; }
+.widget .mini-lista { order: 4; }
+.widget .mini { order: 5; }
+.widget.minimo.formulario .cabecera { display: flex; }
+.widget.minimo.formulario .aviso:not([hidden]) { display: block; }
+.widget.minimo.formulario .vista:not([hidden]) { display: flex; }
+.widget.minimo.en-login .mini { display: none; }
 .widget.minimo .mini { display: flex; }
-.widget.minimo .mini-lista:not([hidden]) { display: block; }
+.widget.minimo .mini-lista:not([hidden]) { display: flex; flex-direction: column; }
 
 .mini {
   flex: none;
@@ -272,9 +289,12 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 }
 .mini-info:hover { background: var(--fondo-2); }
 .mini-titulo { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Separa la acción (llamada) de los controles de la ventana (anclar, vista completa) */
+.mini-sep { flex: none; width: 1px; height: 16px; margin: 0 2px; background: var(--borde); }
 .mini-flecha { flex: none; color: var(--texto-2); font-size: 11px; }
 .mini.pausa .mini-titulo { color: var(--texto-2); font-weight: 500; }
 .mini.error .mini-titulo { color: var(--peligro); }
+.mini .mini-titulo.sin-tarea { color: var(--acento); font-weight: 700; }
 
 .mini-crono {
   flex: 1;
@@ -299,31 +319,168 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 }
 .mini-play:hover { background: var(--acento-2); }
 .mini-play:disabled { opacity: .5; cursor: default; }
+.mini-fin, .mini-cancelar, .mini-si {
+  flex: none;
+  height: 34px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--fondo-2);
+  color: var(--texto);
+  font-weight: 600;
+}
+.mini-fin { width: 34px; font-size: 16px; }
+.mini-fin:hover { border-color: var(--peligro); color: var(--peligro); }
+.mini-cancelar, .mini-si { padding: 0 14px; }
+.mini-si { background: var(--peligro); border-color: var(--peligro); color: #fff; }
+.mini-pregunta { flex: 1; font-weight: 600; }
+.mini-fin:disabled, .mini-si:disabled { opacity: .5; cursor: default; }
+.mini.confirmando .mini-fila:nth-child(2) { display: none; }
+.mini.confirmando .mini-confirmar { display: flex; }
+.mini-confirmar[hidden] { display: none; }
 .mini.corriendo .mini-play { background: var(--fondo-2); border-color: var(--ok); color: var(--ok); }
 
 /* Selector de tarea: pocas filas, con desplazamiento; el resto en la vista completa */
 .mini-lista {
-  list-style: none;
   margin: 0;
-  padding: 4px 8px 8px;
-  border-top: 1px solid var(--borde);
-  overflow-y: auto;
+  padding: 8px 8px 6px;
+  border-bottom: 1px solid var(--borde);
 }
-.mini-lista li {
+.mini-lista[hidden] { display: none; }
+.ml-filtro {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0 0 8px;
+  padding: 0 10px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--fondo-2);
+  color: var(--texto);
+  font: inherit;
+}
+.ml-filtro:focus { outline: none; border-color: rgba(255, 255, 255, .42); background: rgba(255, 255, 255, .12); }
+.ml-filtro::placeholder { color: var(--texto-2); }
+.ml-buscar { margin: 0 0 8px; padding-right: 12px; } /* 12 px = hueco del scroll de la lista: todo acaba en el mismo borde derecho */
+.ml-buscar .ml-filtro { width: 100%; margin: 0; }
+.ml-filtros { display: flex; gap: 6px; margin: 0 0 8px; padding-right: 12px; }
+.ml-filtros[hidden] { display: none; }
+.ml-categoria {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--fondo-2);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+.ml-categoria:focus-visible, .ml-categoria[aria-expanded="true"] { outline: none; border-color: var(--acento); }
+.ml-categoria-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-categoria-flecha { flex: none; color: var(--texto-2); font-size: 11px; }
+.ml-categoria[hidden] { display: none; }
+
+/* Menú de categorías y subcategorías: dentro del panel, cubre la lista; la ventana crece hacia arriba para dárselo */
+.mini-lista { position: relative; flex: 1 1 auto; } /* si la ventana es más alta que la lista (menú abierto), el hueco lo ocupa la lista y la píldora queda abajo */
+.ml-menu {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 90px;
+  bottom: 48px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  overflow: hidden;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+.ml-menu-buscar {
+  flex: none;
+  width: 100%;
+  height: 30px;
+  margin: 0 0 6px;
+  padding: 0 10px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--fondo-2);
+  color: var(--texto);
+  font: inherit;
+}
+.ml-menu-buscar:focus { outline: none; border-color: rgba(255, 255, 255, .42); background: rgba(255, 255, 255, .12); }
+.ml-menu-buscar::placeholder { color: var(--texto-2); }
+.ml-menu-lista { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+.ml-menu-vacio { padding: 14px 10px; color: var(--texto-2); text-align: center; }
+.ml-menu[hidden] { display: none; }
+.ml-menu-lista::-webkit-scrollbar { width: 12px; }
+.ml-menu-lista::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .28); background-clip: padding-box; border: 4px solid transparent; border-radius: 8px; }
+.ml-op-cab { padding: 8px 10px 3px; color: var(--acento); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
+.ml-op { padding: 7px 10px 7px 18px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-op.plano { padding-left: 10px; }
+.ml-op:first-child { font-weight: 600; }
+.ml-op:hover, .ml-op.act { background: var(--fondo-2); }
+.ml-op.sel { background: var(--fondo-2); box-shadow: inset 3px 0 0 var(--acento); }
+.ml-filas { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; scrollbar-gutter: stable; }
+.ml-filas::-webkit-scrollbar { width: 12px; }
+/* Barra fina separada de las filas: el borde transparente de la guía deja 4 px de aire a cada lado */
+.ml-filas::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .28); background-clip: padding-box; border: 4px solid transparent; border-radius: 8px; }
+.ml-filas::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .45); background-clip: padding-box; }
+.ml-filas::-webkit-scrollbar-track { background: transparent; }
+.ml-filas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px 68px 28px;
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 8px;
   border-radius: 6px;
   border-left: 3px solid var(--color, var(--borde));
   cursor: pointer;
-  height: 34px;
+  height: 44px;
 }
-.mini-lista li:hover { background: var(--fondo-2); }
-.mini-lista li.corriendo { background: var(--fondo-2); }
-.mini-lista .ml-titulo { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini-lista .ml-tiempo { flex: none; font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
-.mini-lista li.ml-mas { border-left-color: transparent; color: var(--acento); justify-content: center; font-weight: 600; }
+.ml-filas li:hover, .ml-filas li.sel { background: var(--fondo-2); }
+/* Línea muy tenue entre tarea y tarea; no se pinta en la última ni en la fila que se está señalando */
+.ml-filas li { position: relative; }
+.ml-filas li::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 1px; background: rgba(255, 255, 255, .09); }
+.ml-filas li:last-child::after, .ml-filas li:hover::after, .ml-filas li.sel::after, .ml-filas li.ml-vacio::after { display: none; }
+
+.ml-filas li.corriendo { background: var(--fondo-2); }
+.ml-filas li.ml-vacio { justify-content: center; border-left-color: transparent; color: var(--texto-2); cursor: default; }
+.ml-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ml-filas li.ml-grupo { border-left-color: var(--borde); font-weight: 600; }
+/* Grupo desplegado: la cabecera se marca con el acento y las tareas de dentro cuelgan de ella por una guía vertical, más a la derecha y sobre un fondo más hundido */
+.ml-filas li.ml-grupo[aria-expanded="true"] { background: var(--fondo-2); border-left-color: var(--acento); }
+.ml-filas li.ml-grupo[aria-expanded="true"]::after { display: none; }
+.ml-filas li.ml-grupo .grupo-flecha { width: 18px; margin-right: 2px; color: var(--acento); font-size: 14px; }
+.ml-filas li.hija { margin-left: 26px; background: rgba(0, 0, 0, .22); }
+.ml-filas li.hija:hover, .ml-filas li.hija.sel { background: var(--fondo-2); }
+.ml-filas li.hija::before { content: ''; position: absolute; left: -17px; top: 0; bottom: 0; width: 2px; background: var(--acento); opacity: .55; }
+.ml-filas li.hija:not(:has(+ li.hija))::before { bottom: 50%; width: 12px; background: none; border-left: 2px solid var(--acento); border-bottom: 2px solid var(--acento); border-radius: 0 0 0 6px; }
+.ml-titulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.ml-detalle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: var(--texto-2); }
+.ml-detalle:empty { display: none; }
+.ml-tiempo { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ml-filas li .prio { justify-self: center; }
+.ml-filas li.ml-grupo .ml-tiempo { grid-column: 3; }
+.ml-filas li.ml-vacio { display: flex; }
+.ml-mas {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin-top: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--acento);
+  font-weight: 600;
+  cursor: pointer;
+}
 
 /* Login y ajustes: el contenido manda; la ventana se ajusta a él (ajustarAltoFormulario) */
 .widget.formulario .vista { flex: none; }
@@ -346,3 +503,141 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 .prio-3 { background: #d4edda; color: #155724; border-color: #28a745; }
 .tarea-meta .prio { margin-right: 2px; }
 .mini-info .prio { margin-left: 2px; }
+
+/* Sin conexión con el servidor */
+.chip-offline {
+  flex: none;
+  margin-left: 2px;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  color: #f0b429;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip-offline[hidden] { display: none; }
+.punto.sin-conexion { background: #f0b429 !important; box-shadow: none !important; }
+
+/* Sin tarea en curso con el widget abierto: el tiempo no se está contando */
+.chip-atencion {
+  flex: none;
+  margin-left: 2px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chip-atencion[hidden] { display: none; }
+
+/* Vista mínima: el borde interior amarillo late. Vista completa: lo hace la tarjeta de «tarea en curso». */
+/* Anclado a la esquina inferior derecha: no se arrastra */
+.widget.anclado .cabecera, .widget.anclado .mini { -webkit-app-region: no-drag; }
+/* Chincheta del mismo gris que el resto de iconos: llena si está anclado, solo el contorno y girada si está suelto */
+.icono-anclar svg { display: block; margin: auto; fill: currentColor; stroke: none; transition: transform .15s; }
+.icono-anclar[aria-pressed="false"] svg { fill: none; stroke: currentColor; stroke-width: 1.8; transform: rotate(45deg); }
+
+.widget.minimo.atencion { animation: borde-atencion 1.8s ease-in-out infinite; }
+.mini.atencion .mini-crono { color: var(--acento); }
+.mini.atencion .mini-play { animation: boton-atencion 1.8s ease-in-out infinite; }
+.actual.atencion { border-color: var(--acento); animation: tarjeta-atencion 1.8s ease-in-out infinite; }
+
+@keyframes borde-atencion {
+  0%, 100% { box-shadow: inset 0 0 0 2px rgba(252, 215, 0, .95); }
+  50% { box-shadow: inset 0 0 0 2px rgba(252, 215, 0, .25); }
+}
+@keyframes boton-atencion {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252, 215, 0, .7); }
+  50% { box-shadow: 0 0 0 5px rgba(252, 215, 0, 0); }
+}
+@keyframes tarjeta-atencion {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(252, 215, 0, .45); }
+  50% { box-shadow: 0 0 0 3px rgba(252, 215, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .widget.minimo.atencion, .mini.atencion .mini-play, .actual.atencion { animation: none; }
+  .widget.minimo.atencion { box-shadow: inset 0 0 0 2px var(--acento); }
+}
+
+/* Al volver de una inactividad */
+.inact-titulo { margin: 4px 0 2px; font-weight: 700; font-size: 15px; }
+.inact-pregunta { margin: 0 0 14px; color: var(--texto-2); }
+.inact-opciones[hidden] { display: none; }
+.inact-opciones { display: flex; flex-direction: column; gap: 8px; }
+.inact-opciones button { width: 100%; }
+#inact-form-llamada[hidden], #inact-nueva-etiqueta[hidden] { display: none; }
+select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo-2);
+  color: var(--texto);
+}
+select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(252, 215, 0, .3); }
+
+/* ---------- Teléfono ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  max-width: 100%;
+  padding: 4px 11px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--fondo-2);
+  color: var(--texto);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip:hover { border-color: var(--acento); }
+.chip:disabled { opacity: .4; cursor: default; }
+.chip:disabled:hover { border-color: var(--borde); }
+.chip.activo { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+
+.fila-llamada { flex: none; margin-top: 10px; }
+.fila-llamada > button { padding: 9px 14px; font-size: 13px; }
+.fila-llamada > button:disabled { opacity: .6; cursor: default; }
+.fila-llamada[hidden] { display: none; }
+
+.llamada-horas { align-items: flex-end; }
+.llamada-horas label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2); }
+.llamada-horas input { margin: 0; width: 100%; }
+.panel-llamada { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; overflow-y: auto; }
+.llamada-etiqueta { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-2); }
+.llamada-buscar { display: flex; flex-direction: column; gap: 6px; }
+.llamada-buscar input { margin: 0; }
+.llamada-resultados { list-style: none; margin: 0; padding: 0; max-height: 170px; overflow-y: auto; }
+.llamada-resultados[hidden] { display: none; }
+.llamada-resultados li { padding: 6px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.llamada-resultados li:hover { background: var(--fondo-2); }
+.llamada-resultados .vacio { padding: 8px; cursor: default; }
+#btn-colgar { width: 100%; white-space: normal; line-height: 1.25; padding: 11px 14px; }
+
+#vista-cliente > * + *, #vista-registro > * + * { margin-top: 12px; }
+
+/* ---------- CUPS trabajados ---------- */
+.cups-titulo { margin: 0 0 8px; font-weight: 600; }
+.cups-lista li { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+.cups-lista li:hover { background: var(--fondo-2); }
+.cups-lista input[type="checkbox"] { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--acento-2); }
+.cups-lista .cu-info { flex: 1; min-width: 0; }
+.cups-lista .cu-cups { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cups-lista .cu-dir { font-size: 11.5px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cups-lista .cu-hoy { flex: none; font-size: 11px; color: var(--ok); font-weight: 600; }
+.cups-seleccion { margin-bottom: 8px; }
+
+/* Pie del panel: registrar una llamada, actualizar, ajustes y ocultar */
+.ml-pie { display: flex; align-items: center; gap: 6px; margin-top: auto; padding: 6px 12px 0 0; }
+.ml-pie .ml-cups { flex: none; height: 30px; padding: 0 10px; font-size: 12px; }
+.ml-pie .ml-registrar { flex: 1; height: 30px; padding: 0 10px; font-size: 12px; }
+.ml-pie .icono { flex: none; }
+
+/* La píldora ya lleva la chincheta: en la cabecera de los paneles sobraría una segunda */
+.widget.minimo:not(.en-login) .cabecera .icono-anclar { display: none; }

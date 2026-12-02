@@ -913,7 +913,7 @@ html.tema-oscuro .estado-modulo {
   border: 1px solid var(--border-color, #44505e);
 }
 html.tema-oscuro .estado-modulo-cabecera {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .estado-modulo--listo .estado-modulo-cabecera i {
   color: var(--color-success, #89e5b0);
@@ -922,7 +922,7 @@ html.tema-oscuro .estado-modulo--pendiente .estado-modulo-cabecera i {
   color: var(--color-warning, #f8d8a6);
 }
 html.tema-oscuro .estado-modulo-titulo {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .estado-modulo-detalle {
   color: var(--color-text-secondary, #b0b8c0);
@@ -938,10 +938,10 @@ html.tema-oscuro .estado-comercializadoras {
   border: 1px solid var(--border-color, #44505e);
 }
 html.tema-oscuro .estado-comercializadoras-cabecera h3 {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .estado-com-nombre {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .estado-com-pendiente-texto {
   color: #f3ba68;
@@ -955,7 +955,7 @@ html.tema-oscuro .mcas-primeros-pasos {
   border: 1px solid var(--border-color, #44505e);
 }
 html.tema-oscuro .mcas-primeros-pasos-cabecera h3 {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .mcas-primeros-pasos-intro {
   color: var(--color-text-secondary, #b0b8c0);
@@ -964,10 +964,23 @@ html.tema-oscuro .mcas-primeros-pasos-paso {
   color: var(--color-text-secondary, #b0b8c0);
 }
 html.tema-oscuro .mcas-primeros-pasos-paso strong {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .enlace-pendiente {
   color: var(--color-action-view, #7db3f1);
+}
+html.tema-oscuro .context-meta--aviso {
+  color: #f3c368;
+}
+html.tema-oscuro .context-meta--aviso i {
+  color: #f4c37b;
+}
+html.tema-oscuro .zona-resto {
+  border: 1px solid var(--border-color, #3e4855);
+}
+html.tema-oscuro .zona-provincias {
+  background: var(--aura-superficie, #1b2127);
+  border: 1px solid var(--border-color, #3e4855);
 }
 
 /* ---- components/CRM_Module/MCAS/McasComponent.css ---- */
@@ -997,7 +1010,7 @@ html.tema-oscuro .mcas-guia-paso {
   color: var(--color-text-secondary, #b0b8c0);
 }
 html.tema-oscuro .mcas-guia-paso strong {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .swal-mcas-contratos__texto {
   color: #c5cbd5;
@@ -1039,6 +1052,19 @@ html.tema-oscuro .mcas-modal-footer .btn.btn-no-procede:not(#aura-boton) {
 }
 html.tema-oscuro .mcas-modal-footer .btn.btn-no-procede:not(#aura-boton):hover:not(:disabled) {
   background: #372918 !important;
+}
+html.tema-oscuro .retro-titulo p {
+  color: var(--text-secondary, #b2b9c2);
+}
+html.tema-oscuro .retro-icono {
+  background: #473d1e;
+  color: #f3d668;
+}
+html.tema-oscuro .retro-sin-importe {
+  color: var(--text-secondary, #b2b9c2);
+}
+html.tema-oscuro .retro-vacio {
+  color: var(--text-secondary, #b2b9c2);
 }
 
 /* ---- components/CRM_Module/MCAS/McasMatrizEditor.vue ---- */
@@ -1192,6 +1218,16 @@ html.tema-oscuro .mcas-alert--info {
 }
 html.tema-oscuro .resumen-item {
   background: #1d252c;
+}
+
+/* ---- components/CRM_Module/Planificador/PestanasPropuesta.vue ---- */
+html.tema-oscuro .pestanas-propuesta {
+  border-bottom: 1px solid var(--borde, #4a5059);
+}
+
+/* ---- components/CRM_Module/Planificador/PlanificadorComponent.css ---- */
+html.tema-oscuro .planificador-error {
+  color: #f36881;
 }
 
 /* ---- components/CRM_Module/PuntosSuministro/ActualizarPuntoSuministro.css ---- */
@@ -1874,6 +1910,19 @@ html.tema-oscuro .btn-toggle-baja:hover {
   color: #d2d9e3;
 }
 
+/* ---- components/CRM_Module/RegistroHorario/RegistroHorarioComponent.css ---- */
+html.tema-oscuro .rh-firma-vista {
+  background: #1b2127;
+  color: #bcc1c9;
+}
+html.tema-oscuro .rh-lienzo {
+  background: #1b2127;
+}
+html.tema-oscuro .rh-vista-firma {
+  background: #1b2127;
+  color: #bcc1c9;
+}
+
 /* ---- components/CRM_Module/Tareas/EstadisticasTareasComponent.css ---- */
 html.tema-oscuro .estadisticas-container {
   background: #1b2127;
@@ -1962,11 +2011,11 @@ html.tema-oscuro .metrica-descripcion {
 
 /* ---- components/CRM_Module/Tareas/NotificacionesComponent.css ---- */
 html.tema-oscuro .notification-btn.btn-icon {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .notification-btn.btn-icon:hover:not(:disabled),
 html.tema-oscuro .notification-btn.btn-icon[aria-expanded="true"] {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .notification-badge {
   border: 2px solid var(--color-surface, #2f3741);
@@ -2137,7 +2186,7 @@ html.tema-oscuro .modal-title {
 html.tema-oscuro .titulo-descripcion-header {
   border-bottom: 1px solid #42474d;
 }
-html.tema-oscuro .descripcion-completa {
+html.tema-oscuro .valor-campo.descripcion-completa {
   background: #222528;
 }
 html.tema-oscuro .campo-detalle label {
@@ -2703,6 +2752,65 @@ html.tema-oscuro .card {
 html.tema-oscuro .form-control {
   background: #1b2127;
 }
+html.tema-oscuro .chip-proyecto {
+  color: #94c6e7;
+}
+html.tema-oscuro .chip-proyecto:hover {
+  color: #79b8e2;
+}
+html.tema-oscuro .grupo-trabajo .btn-icon {
+  background: #1b2127;
+}
+html.tema-oscuro .btn-completar-rapido {
+  color: #88d38c;
+}
+html.tema-oscuro .btn-completar-rapido:hover:not(:disabled) {
+  background: #233325;
+}
+html.tema-oscuro .btn-reabrir {
+  color: #f3a468;
+}
+html.tema-oscuro .btn-reabrir:hover:not(:disabled) {
+  background: #3e351a;
+}
+html.tema-oscuro .acciones-separador {
+  background: var(--border-color, #2e3034);
+}
+html.tema-oscuro .popover-tarea {
+  background: #1b2127;
+  border: 1px solid #46494f;
+}
+html.tema-oscuro .popover-tarea__titulo {
+  color: #acb0b7;
+}
+html.tema-oscuro .popover-tarea__aviso {
+  background: #3e351a;
+  color: #f3c368;
+}
+html.tema-oscuro .popover-tarea__opcion {
+  border: 1px solid #46494f;
+}
+html.tema-oscuro .popover-tarea__opcion:hover {
+  background: #23252a;
+}
+html.tema-oscuro .popover-tarea__opcion--sel {
+  background: #3e391a;
+}
+html.tema-oscuro .popover-tarea__etiqueta {
+  color: #c5cbd5;
+}
+html.tema-oscuro .popover-tarea .requerido {
+  color: #f1aaaa;
+}
+html.tema-oscuro .popover-tarea__texto {
+  border: 1px solid #53585e;
+}
+html.tema-oscuro .fila-grupo {
+  background-color: #202830;
+}
+html.tema-oscuro .fila-grupo:hover {
+  background-color: #242c36;
+}
 
 /* ---- components/DashboardComponent.css ---- */
 html.tema-oscuro .sidebar-header {
@@ -2747,14 +2855,6 @@ html.tema-oscuro .sk-bar {
   background: linear-gradient(90deg, #262d35 25%, #1f272e 50%, #262d35 75%);
 }
 
-/* ---- components/RegistroHorarioComponent.vue ---- */
-html.tema-oscuro .registro-horario-frame {
-  background: #1d232d;
-}
-html.tema-oscuro .sk-bar {
-  background: linear-gradient(90deg, #262d35 25%, #1f272e 50%, #262d35 75%);
-}
-
 /* ---- components/SpinnerComponent.css ---- */
 html.tema-oscuro .spinner-container {
   background: linear-gradient(135deg, #1b2127 0%, #222528 100%);
@@ -2793,6 +2893,285 @@ html.tema-oscuro .campo-fecha-menu .campo-fecha-atajo:focus-visible {
 }
 html.tema-oscuro .campo-fecha-atajo--elegido .campo-fecha-atajo__detalle {
   color: var(--color-text);
+}
+
+/* ---- styles/planificador/App.css ---- */
+html.tema-oscuro .pendiente-etiqueta {
+  color: #f3a468;
+}
+html.tema-oscuro .nuevo-proyecto .contrato-estado.ok {
+  color: #73e89f;
+}
+
+/* ---- styles/planificador/CalculadoraCostes.css ---- */
+html.tema-oscuro .tag.ficha {
+  color: #9cb3f2;
+}
+html.tema-oscuro .tag.sample {
+  color: #f3a468;
+}
+html.tema-oscuro .pasos-nav button.done:not(.actual) .paso-num {
+  color: #73e89f;
+}
+html.tema-oscuro .tag.compat.ok {
+  color: #73e89f;
+}
+html.tema-oscuro .tag.compat.warn {
+  color: #f3a468;
+}
+html.tema-oscuro .venta-celda.profit .venta-valor {
+  color: #73e89f;
+}
+html.tema-oscuro .venta-celda.profit.loss .venta-valor {
+  color: #ec8282;
+}
+html.tema-oscuro .switch-track::after {
+  background: #1b2127;
+}
+html.tema-oscuro .tag.no-precio {
+  color: #f3a468;
+}
+html.tema-oscuro .linea-incidencia.bad,
+html.tema-oscuro .elemento-incidencia.bad {
+  color: #ec8282;
+}
+html.tema-oscuro .linea-incidencia.warn,
+html.tema-oscuro .elemento-incidencia.warn {
+  color: #f19d6a;
+}
+html.tema-oscuro .tag.issue.bad {
+  color: #ec8282;
+}
+html.tema-oscuro .tag.issue.warn {
+  color: #f19d6a;
+}
+html.tema-oscuro .tag.stock.in {
+  color: #7bdfa3;
+}
+html.tema-oscuro .tag.stock.out {
+  color: #bcc1c9;
+}
+html.tema-oscuro .coste-tabla .sugerido-cabecera th {
+  color: #7bdfa3;
+}
+html.tema-oscuro .coste-tabla .sugerido-motivo {
+  color: #7bdfa3;
+}
+html.tema-oscuro .tag.state.local {
+  color: #c5cbd5;
+}
+html.tema-oscuro .tag.state.borrador {
+  color: #7994e2;
+}
+html.tema-oscuro .tag.state.validado {
+  color: #7bdfa3;
+}
+html.tema-oscuro .tag.state.enviado {
+  color: #ed9c6e;
+}
+html.tema-oscuro .tag.state.descartado {
+  color: #e17a7a;
+}
+html.tema-oscuro .alta-problemas {
+  color: #ec8282;
+}
+html.tema-oscuro .string-total.ok {
+  color: #73e89f;
+}
+html.tema-oscuro .string-total.bad,
+html.tema-oscuro .string-rango.bad {
+  color: #ec8282;
+}
+html.tema-oscuro .string-problemas {
+  color: #ec8282;
+}
+html.tema-oscuro .costes-resumen .estado-caja {
+  border-top: 1px solid #444951;
+}
+html.tema-oscuro .propuesta-pagina .estado-caja {
+  border-top: 1px solid #444951;
+}
+html.tema-oscuro .variante-chip {
+  border: 1px solid var(--border, #444951);
+}
+html.tema-oscuro .variante-papelera {
+  color: #ec8282;
+}
+html.tema-oscuro .propuesta-documento {
+  border: 1px solid var(--border, #444951);
+}
+html.tema-oscuro .propuesta-pasos li:not(:last-child)::before {
+  background: var(--border, #2d3036);
+}
+html.tema-oscuro .propuesta-pasos .paso-marca {
+  border: 2px solid var(--border, #444951);
+}
+html.tema-oscuro .propuesta-logo {
+  border: 1px solid var(--border, #444951);
+}
+html.tema-oscuro .propuesta-logo-caja {
+  background: #1b2127;
+  border: 1px dashed var(--border, #4e5b6c);
+}
+html.tema-oscuro .proyectos-tabla .celda-estado.warn {
+  color: #f3a468;
+}
+html.tema-oscuro .menu-flotante button.peligro {
+  color: #ec8282;
+}
+html.tema-oscuro .btn-eliminar-varias {
+  color: #f1aaaa;
+}
+
+/* ---- styles/planificador/Cambios.css ---- */
+html.tema-oscuro .up {
+  color: #f3a468;
+}
+html.tema-oscuro .down {
+  color: #73e89f;
+}
+html.tema-oscuro .tag {
+  color: #f3a468;
+}
+html.tema-oscuro .ok-text {
+  color: #73e89f;
+}
+html.tema-oscuro .aviso-text {
+  color: #f3a468;
+}
+
+/* ---- styles/planificador/CambiosPresupuesto.css ---- */
+html.tema-oscuro .bd-plus {
+  color: #9cb3f2;
+}
+html.tema-oscuro .bd-minus {
+  color: #ec8282;
+}
+
+/* ---- styles/planificador/CarpetaDropbox.css ---- */
+html.tema-oscuro .dbx-ok {
+  color: #7be092;
+}
+
+/* ---- styles/planificador/Chips.css ---- */
+html.tema-oscuro .revision-insignia {
+  color: color-mix(in srgb, #99daf7 75%, var(--text-h));
+}
+html.tema-oscuro .revision-marca {
+  color: #99daf7;
+}
+
+/* ---- styles/planificador/Dialog.css ---- */
+html.tema-oscuro .pie-pista {
+  color: #f3a468;
+}
+html.tema-oscuro .entreg.ok .entreg-marca {
+  color: #6fec9d;
+}
+
+/* ---- styles/planificador/Estudios.css ---- */
+html.tema-oscuro .estudio-estado {
+  color: var(--muted, #acb0b7);
+}
+
+/* ---- styles/planificador/Inventario.css ---- */
+html.tema-oscuro .tag.revision {
+  color: #f3a468;
+}
+html.tema-oscuro .inv-stock.con {
+  color: #73e89f;
+}
+html.tema-oscuro .tag.cheapest {
+  color: #73e89f;
+}
+html.tema-oscuro .tag.no-precio {
+  color: #f3a468;
+}
+html.tema-oscuro .prot-insignia {
+  background: #282b2f;
+  color: #b9c1cb;
+}
+html.tema-oscuro .prot-insignia.tone-cc {
+  background: #4a4020;
+  color: #f39b68;
+}
+html.tema-oscuro .prot-insignia.tone-ac {
+  background: #1e3245;
+  color: #90b4f3;
+}
+html.tema-oscuro .prot-insignia.tone-panel {
+  background: #2d3036;
+  color: #c3cad6;
+}
+html.tema-oscuro .prot-insignia.tone-trafo {
+  background: #1c193a;
+  color: #c6b7e9;
+}
+html.tema-oscuro .marca-logo {
+  background: #1b2127;
+  border: 1px solid #515760;
+  color: #b9c1cb;
+}
+html.tema-oscuro .lists-manager {
+  border: 1px solid var(--border, #444951);
+}
+html.tema-oscuro .lists-col li {
+  border-top: 1px solid var(--border, #444951);
+}
+html.tema-oscuro .lists-quitar {
+  color: #ec8282;
+}
+
+/* ---- styles/planificador/PanelHistorialPrecios.css ---- */
+html.tema-oscuro .ph-tabla .down {
+  color: #78e397;
+}
+
+/* ---- styles/planificador/PlanPagos.css ---- */
+html.tema-oscuro .plan-tabla tfoot .good td:nth-child(2) {
+  color: #73e89f;
+}
+
+/* ---- styles/planificador/SubidaContrato.css ---- */
+html.tema-oscuro .conf.alta {
+  color: #73e89f;
+}
+html.tema-oscuro .conf.media,
+html.tema-oscuro .conf.baja {
+  color: #f3a468;
+}
+html.tema-oscuro .checks li.ok .check-icon {
+  color: #6fec9d;
+}
+html.tema-oscuro .checks li.warn .check-icon {
+  color: #f5c083;
+}
+
+/* ---- styles/planificador/TableroTareas.css ---- */
+html.tema-oscuro .tarjeta-waiting {
+  color: #f3a468;
+}
+
+/* ---- styles/planificador/VisorEscaneo.css ---- */
+html.tema-oscuro .escaneo-cuerpo iframe {
+  background: #1b2127;
+}
+
+/* ---- styles/planificador/VistaCambios.css ---- */
+html.tema-oscuro .up {
+  color: #f3a468;
+}
+html.tema-oscuro .down {
+  color: #73e89f;
+}
+html.tema-oscuro .tag {
+  color: #f3a468;
+}
+html.tema-oscuro .ok-text {
+  color: #73e89f;
+}
+html.tema-oscuro .aviso-text {
+  color: #f3a468;
 }
 
 /* ---- styles/shared-buttons.css ---- */
@@ -2887,7 +3266,7 @@ html.tema-oscuro button.aura-pestana {
   color: #a9b0b7;
 }
 html.tema-oscuro button.aura-pestana:hover {
-  color: var(--color-text-dark, #c5d0db);
+  color: var(--color-text);
 }
 html.tema-oscuro .aura-pestana__numero {
   background: #2b3037;
@@ -2900,7 +3279,7 @@ html.tema-oscuro .detalle-contrato-content.detalle-contrato-content :is(.detalle
   background: #21262b !important;
 }
 html.tema-oscuro .detalle-contrato-content.detalle-contrato-content :is(.cliente-info h4, .contrato-info h4, .detalle-contrato-section h4) {
-  color: var(--color-text-dark, #c5d0db) !important;
+  color: var(--color-text) !important;
 }
 html.tema-oscuro .detalle-contrato-content.detalle-contrato-content .info-row {
   background: #1b2127 !important;
@@ -3034,22 +3413,22 @@ html.tema-oscuro .skeleton-line {
   );
 }
 html.tema-oscuro .data-table thead .column-title:not(.column-title--sin-orden):not(#aura-tabla):hover {
-  color: var(--color-text-dark, #c5d0db) !important;
+  color: var(--color-text) !important;
 }
 html.tema-oscuro .data-table thead .column-title:not(.column-title--sin-orden):not(#aura-tabla):hover i,
 html.tema-oscuro .data-table thead .column-title:not(#aura-tabla) i:is(.fa-sort-up, .fa-sort-down) {
-  color: var(--color-text-dark, #c5d0db) !important;
+  color: var(--color-text) !important;
 }
 html.tema-oscuro .data-table thead :is(.column-filter, .dropdown-button):not(#aura-tabla) {
   background-color: #1b2127 !important;
 }
 html.tema-oscuro .data-table thead .dropdown-button:not(#aura-tabla):hover {
   background-color: #1f2428 !important;
-  color: var(--color-text-dark, #c5d0db) !important;
+  color: var(--color-text) !important;
 }
 html.tema-oscuro .data-table thead .dropdown-button.active:not(#aura-tabla) {
   background-color: #3e391a !important;
-  color: var(--color-text-dark, #c5d0db) !important;
+  color: var(--color-text) !important;
 }
 html.tema-oscuro .column-filter,
 html.tema-oscuro .search-input-table {
@@ -3089,6 +3468,12 @@ html.tema-oscuro .tabla-desborda .data-table--acciones-fijas tbody tr.tarea-fija
 }
 html.tema-oscuro .tabla-desborda .data-table--acciones-fijas tbody tr.tarea-fijada:hover td:last-child:not(#aura-tabla) {
   background-color: #41381c;
+}
+html.tema-oscuro .tabla-desborda .data-table--acciones-fijas tbody tr.fila-grupo td:last-child:not(#aura-tabla) {
+  background-color: #202830;
+}
+html.tema-oscuro .tabla-desborda .data-table--acciones-fijas tbody tr.fila-grupo:hover td:last-child:not(#aura-tabla) {
+  background-color: #242c36;
 }
 
 /* ---- styles/swal-dialogs.css ---- */

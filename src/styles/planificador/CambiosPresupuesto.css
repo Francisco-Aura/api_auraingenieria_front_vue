@@ -116,7 +116,12 @@
   color: var(--text);
 }
 
+/* Hueco fijo para el icono: lo tengan o no, los números de la columna quedan alineados */
 .bd-auto {
+  display: inline-block;
+  width: 1.4em;
+  margin-left: 4px;
+  text-align: center;
   color: var(--muted);
 }
 

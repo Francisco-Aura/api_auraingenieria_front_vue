@@ -25,8 +25,8 @@
           <span class="tl-dept"><insignia-tarea tipo="area" :nombre="t.department" /></span>
           <span class="tl-fechas">{{ shortDate(t.start) }} → {{ shortDate(t.end) }}</span>
           <span class="tl-dur">{{ durationDays(t.start, t.end) }} d</span>
-          <span class="tl-estado"><insignia-tarea tipo="estado" :estado="t.status" :detalle="detalle(t)" /></span>
           <span class="tl-deps" :title="t.depends_on.length + ' dependencia(s)'">{{ t.depends_on.length > 0 ? '⛓ ' + t.depends_on.length : '' }}</span>
+          <span class="tl-estado"><insignia-tarea tipo="estado" :estado="t.status" :detalle="detalle(t)" /></span>
         </li>
       </ul>
     </section>

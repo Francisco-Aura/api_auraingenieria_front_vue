@@ -47,7 +47,7 @@
               <td class="num" :class="tono(delta(l))">{{ conSignoCant(delta(l)) }}</td>
               <td class="num">
                 <campo-numerico v-if="borrador && !l.auto" clase="bd-entrada" :etiqueta="'Cantidad vigente de ' + (l.model || l.equipment)" :model-value="borrador.cantidades[l.id] ?? l.current_qty" @update:model-value="borrador.cantidades[l.id] = $event" />
-                <template v-else>{{ cant(mostrada(l)) }}<span v-if="l.auto" class="bd-auto" title="Sigue al número de módulos"> ⟲</span></template>
+                <template v-else>{{ cant(mostrada(l)) }}<span class="bd-auto" :title="l.auto ? 'Sigue al número de módulos' : null">{{ l.auto ? '⟲' : '' }}</span></template>
               </td>
               <td class="num">{{ eur(l.price) }}</td>
               <td class="num">{{ eur(mostrada(l) * l.price) }}</td>

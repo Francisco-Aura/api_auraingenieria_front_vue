@@ -25,6 +25,7 @@
               <input 
                 type="text" 
                 v-model="formulario.titulo" 
+                :disabled="deProyecto"
                 class="form-control"
                 :class="{ 'input-error': errores.titulo }"
                 @input="errores.titulo = ''"
@@ -39,7 +40,7 @@
               <label><i class="fas fa-user-tie"></i> Dirigido a <span class="required">*</span></label>
               
               <!-- Toggle cliente registrado / potencial -->
-              <div class="cliente-tipo-toggle">
+              <div class="cliente-tipo-toggle" :style="deProyecto ? 'pointer-events: none; opacity: 0.6' : null">
                 <button type="button" :class="['btn-tipo', !esPotencial ? 'active' : '']" @click="esPotencial = false; formulario.clientePotencialNombre = null">
                   <i class="fas fa-user-check"></i> Cliente registrado
                 </button>
@@ -53,7 +54,7 @@
                 <i class="fas fa-arrow-right cliente-arrow"></i>
                 <input 
                   type="text" 
-                  v-model="busquedaCliente"
+                  v-model="busquedaCliente" :disabled="deProyecto"
                   @input="alEscribirCliente"
                   @focus="mostrarDropdownClientes = true"
                   class="form-control"
@@ -81,6 +82,7 @@
                 <input
                   type="text"
                   v-model="formulario.clientePotencialNombre"
+                  :disabled="deProyecto"
                   class="form-control"
                   placeholder="Nombre del cliente potencial..."
                   maxlength="200"
@@ -107,17 +109,17 @@
             <div class="form-group">
               <label><i class="fas fa-calendar-alt"></i> Fecha inicio</label>
               <div class="datetime-compact">
-                <CampoFecha v-model="fechaInicio" class="date-input" :borrable="false" />
-                <input type="time" v-model="horaInicio" class="form-control time-input" />
+                <CampoFecha v-model="fechaInicio" class="date-input" :borrable="false" :disabled="deProyecto" />
+                <input type="time" v-model="horaInicio" class="form-control time-input" :disabled="deProyecto" />
               </div>
             </div>
 
             <div class="form-group">
               <label><i class="fas fa-hourglass-end"></i> Fecha vencimiento</label>
               <div class="datetime-compact">
-                <CampoFecha v-model="fechaVencimiento" class="date-input" :borrable="false" :min="fechaInicio || ''"
+                <CampoFecha v-model="fechaVencimiento" class="date-input" :borrable="false" :disabled="deProyecto" :min="fechaInicio || ''"
                             :atajos="atajosVencimiento" :marcas="marcasVencimiento" />
-                <input type="time" v-model="horaVencimiento" class="form-control time-input" />
+                <input type="time" v-model="horaVencimiento" class="form-control time-input" :disabled="deProyecto" />
               </div>
             </div>
 
@@ -157,7 +159,7 @@
 
             <div class="form-group">
               <label><i class="fas fa-list"></i> Categoría</label>
-              <select v-model="formulario.categoriaId" class="form-control" @change="onCategoriaChange">
+              <select v-model="formulario.categoriaId" class="form-control" :disabled="deProyecto" @change="onCategoriaChange">
                 <option :value="null">Sin categoría</option>
                 <option v-for="categoria in categorias" :key="categoria.id" :value="categoria.id">
                   {{ categoria.nombre }}
@@ -167,7 +169,7 @@
 
             <div class="form-group">
               <label><i class="fas fa-tag"></i> Subcategoría</label>
-              <select v-model="formulario.subcategoriaId" class="form-control" :disabled="!formulario.categoriaId">
+              <select v-model="formulario.subcategoriaId" class="form-control" :disabled="!formulario.categoriaId || deProyecto">
                 <option :value="null">Sin subcategoría</option>
                 <option v-for="subcategoria in subcategoriasFiltradas" :key="subcategoria.id" :value="subcategoria.id">
                   {{ subcategoria.nombre }}
@@ -196,6 +198,7 @@
               <label><i class="fas fa-pen-fancy"></i> Descripción</label>
               <textarea 
                 v-model="formulario.descripcion" 
+                :disabled="deProyecto"
                 class="form-control"
                 rows="2"
                 maxlength="10000"
@@ -369,6 +372,8 @@ export default {
     }
   },
   computed: {
+    // Copia de una tarea del Planificador: título, descripción, categoría y cliente se cambian allí
+    deProyecto() { return !!(this.tarea && this.tarea.tareaProyectoId) },
     // Atajos del calendario del vencimiento (los pulsa la persona; nada se rellena solo)
     atajosVencimiento() {
       return [atajoDentroDe(1, 'Mañana'), atajoDentroDe(7, 'En una semana')]

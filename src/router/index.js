@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 // Importación síncrona solo para LoginComponent (primera pantalla)
 import LoginComponent from '@/components/LoginComponent.vue';
 import { planificadorDisponible } from '@/config/entornos';
+import { WORKMETER_ACTIVO } from '@/config/workmeter';
 
 // Lazy loading para todos los demás componentes
 const DashboardComponent = () => import('@/components/DashboardComponent.vue');
@@ -11,6 +12,7 @@ const PuntosSuministroComponent = () => import('@/components/CRM_Module/PuntosSu
 const InformesComponent = () => import('@/components/CRM_Module/Informes/InformesComponent.vue');
 const AdministracionComponent = () => import('@/components/CRM_Module/Administracion/AdministracionComponent.vue');
 const TareasComponent = () => import('@/components/CRM_Module/Tareas/TareasComponent.vue');
+const DashboardView = () => import('@/components/CRM_Module/Dashboard/DashboardView.vue');
 const McasAdminComponent = () => import('@/components/CRM_Module/MCAS/McasAdminComponent.vue');
 const McasComponent = () => import('@/components/CRM_Module/MCAS/McasComponent.vue');
 const PlanificadorComponent = () => import('@/components/PlanificadorComponent.vue');
@@ -56,6 +58,15 @@ const routes = [
         component: TareasComponent,
         meta: { requiresAuth: true }
       },
+      // Dashboard: estadísticas de tiempo, costes y presupuesto de horas del Workmeter (solo administradores)
+      {
+        path: 'estadisticas',
+        component: DashboardView,
+        meta: { requiresAuth: true, requiresAdmin: true },
+        beforeEnter: () => (WORKMETER_ACTIVO ? true : '/dashboard/clientes')
+      },
+      // Dirección anterior de la pestaña «Tiempos» (enlaces guardados)
+      { path: 'tareas/tiempos', redirect: to => ({ path: '/dashboard/estadisticas', query: to.query }) },
       {
         path: 'mcas',
         component: McasAdminComponent,

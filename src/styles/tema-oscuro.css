@@ -101,6 +101,7 @@ html.tema-oscuro .notification-btn.btn-icon[aria-expanded="true"] {
 }
 html.tema-oscuro .notification-btn:focus-visible { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px #fcd700; }
 html.tema-oscuro .notification-badge { color: #000; border-color: var(--color-surface); }
+html.tema-oscuro .notification-badge--urgente { color: #fff; }
 html.tema-oscuro .vencimiento-badge-urgente { border-color: var(--color-surface); }
 
 /* ===== Botones de la cabecera del menú de notificaciones (sonido, ver leídas, marcar todas, actualizar) =====
@@ -142,3 +143,17 @@ html.tema-oscuro .table-card:hover .action-indicator { color: #1a1a1a; }
 /* ===== Menú lateral: más oscuro para que case con el fondo ===== */
 html.tema-oscuro .sidebar { background: linear-gradient(to bottom, #151c24, #0d1217); }
 html.tema-oscuro .main-header { box-shadow: 0 2px 15px rgba(0, 0, 0, 0.35); border-bottom: 1px solid var(--color-border); }
+
+/* ===== Contraste (AA, 4,5:1): textos blancos sobre colores medios, y rojo claro sobre filas con tinte ===== */
+html.tema-oscuro .fecha-vencida { color: #ff8a8f; }
+html.tema-oscuro .btn-adjuntar-crear { color: #a5b4fc; }
+html.tema-oscuro .periodo-badge { background: #4f46e5; }
+/* El color de cada estado viene de la base de datos y el texto blanco no llega en los azules medios: se oscurece el fondo */
+html.tema-oscuro .estado-badge[style*="255, 255, 255"] {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16));
+}
+
+/* ===== Prioridad alta y urgente en las tareas: en rojo, como baja (verde) y media (ámbar) tienen su color ===== */
+html.tema-oscuro .prioridad-badge.prioridad-1 { background: #4a2326; color: #f58a8a; }
+html.tema-oscuro .prioridad-badge.prioridad-0 { background: #5c1a1a; color: #ff9e9e; }
+

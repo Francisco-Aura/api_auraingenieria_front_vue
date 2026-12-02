@@ -481,3 +481,7 @@
   color: var(--accent-contrast);
   border-color: var(--accent);
 }
+
+/* Modo oscuro, contraste AA: el rojo de retraso (#dc2626, puesto en línea desde retraso.js) se aclara sobre fondo oscuro */
+html.tema-oscuro :is(.retraso-total, .retraso-marca, .retraso-meta)[style*="220, 38, 38"] { color: #f87171 !important; }
+html.tema-oscuro .gantt-item.retraso .gantt-meta { color: color-mix(in srgb, var(--bar) 55%, #fff); }

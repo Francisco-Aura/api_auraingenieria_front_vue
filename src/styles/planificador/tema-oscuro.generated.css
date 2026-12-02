@@ -12,109 +12,10 @@ html.tema-oscuro .nuevo-proyecto .contrato-estado.ok {
   color: #73e89f;
 }
 
-/* ---- comun/Chips.css ---- */
-html.tema-oscuro .revision-insignia {
-  color: color-mix(in srgb, #99daf7 75%, var(--text-h));
-}
-html.tema-oscuro .revision-marca {
-  color: #99daf7;
-}
-
-/* ---- comun/Dialog.css ---- */
-html.tema-oscuro .pie-pista {
-  color: #f3a468;
-}
-html.tema-oscuro .entreg.ok .entreg-marca {
-  color: #6fec9d;
-}
-
-/* ---- contratos/SubidaContrato.css ---- */
-html.tema-oscuro .conf.alta {
-  color: #73e89f;
-}
-html.tema-oscuro .conf.media,
-html.tema-oscuro .conf.baja {
-  color: #f3a468;
-}
-html.tema-oscuro .checks li.ok .check-icon {
-  color: #6fec9d;
-}
-html.tema-oscuro .checks li.warn .check-icon {
-  color: #f5c083;
-}
-
-/* ---- contratos/PlanPagos.css ---- */
-html.tema-oscuro .plan-tabla tfoot .good td:nth-child(2) {
-  color: #73e89f;
-}
-
-/* ---- contratos/VisorEscaneo.css ---- */
-html.tema-oscuro .escaneo-cuerpo iframe {
-  background: #1b2127;
-}
-
-/* ---- inventario/Inventario.css ---- */
-html.tema-oscuro .tag.revision {
-  color: #f3a468;
-}
-html.tema-oscuro .inv-stock.con {
-  color: #73e89f;
-}
-html.tema-oscuro .tag.cheapest {
-  color: #73e89f;
-}
-html.tema-oscuro .tag.no-precio {
-  color: #f3a468;
-}
-html.tema-oscuro .prot-insignia {
-  background: #282b2f;
-  color: #b9c1cb;
-}
-html.tema-oscuro .prot-insignia.tone-cc {
-  background: #4a4020;
-  color: #f39b68;
-}
-html.tema-oscuro .prot-insignia.tone-ac {
-  background: #1e3245;
-  color: #90b4f3;
-}
-html.tema-oscuro .prot-insignia.tone-panel {
-  background: #2d3036;
-  color: #c3cad6;
-}
-html.tema-oscuro .prot-insignia.tone-trafo {
-  background: #1c193a;
-  color: #c6b7e9;
-}
-html.tema-oscuro .marca-logo {
-  background: #1b2127;
-  border: 1px solid #515760;
-  color: #b9c1cb;
-}
-html.tema-oscuro .lists-manager {
-  border: 1px solid var(--border, #444951);
-}
-html.tema-oscuro .lists-col li {
-  border-top: 1px solid var(--border, #444951);
-}
-html.tema-oscuro .lists-quitar {
-  color: #ec8282;
-}
-
-/* ---- inventario/PanelHistorialPrecios.css ---- */
-html.tema-oscuro .ph-tabla .down {
-  color: #78e397;
-}
-
-/* ---- presupuestos/CambiosPresupuesto.css ---- */
-html.tema-oscuro .bd-plus {
+/* ---- CalculadoraCostes.css ---- */
+html.tema-oscuro .tag.ficha {
   color: #9cb3f2;
 }
-html.tema-oscuro .bd-minus {
-  color: #ec8282;
-}
-
-/* ---- presupuestos/CalculadoraCostes.css ---- */
 html.tema-oscuro .tag.sample {
   color: #f3a468;
 }
@@ -221,13 +122,25 @@ html.tema-oscuro .propuesta-logo-caja {
   background: #1b2127;
   border: 1px dashed var(--border, #4e5b6c);
 }
+html.tema-oscuro .proyectos-tabla .celda-estado.warn {
+  color: #f3a468;
+}
+html.tema-oscuro .menu-flotante button.peligro {
+  color: #ec8282;
+}
+html.tema-oscuro .btn-eliminar-varias {
+  color: #f1aaaa;
+}
 
-/* ---- proyectos/VistaCambios.css ---- */
+/* ---- Cambios.css ---- */
 html.tema-oscuro .up {
   color: #f3a468;
 }
 html.tema-oscuro .down {
   color: #73e89f;
+}
+html.tema-oscuro .tag {
+  color: #f3a468;
 }
 html.tema-oscuro .ok-text {
   color: #73e89f;
@@ -236,12 +149,136 @@ html.tema-oscuro .aviso-text {
   color: #f3a468;
 }
 
-/* ---- proyectos/CarpetaDropbox.css ---- */
+/* ---- CambiosPresupuesto.css ---- */
+html.tema-oscuro .bd-plus {
+  color: #9cb3f2;
+}
+html.tema-oscuro .bd-minus {
+  color: #ec8282;
+}
+
+/* ---- CarpetaDropbox.css ---- */
 html.tema-oscuro .dbx-ok {
   color: #7be092;
 }
 
-/* ---- tareas/TableroTareas.css ---- */
+/* ---- Chips.css ---- */
+html.tema-oscuro .revision-insignia {
+  color: color-mix(in srgb, #99daf7 75%, var(--text-h));
+}
+html.tema-oscuro .revision-marca {
+  color: #99daf7;
+}
+
+/* ---- Dialog.css ---- */
+html.tema-oscuro .pie-pista {
+  color: #f3a468;
+}
+html.tema-oscuro .entreg.ok .entreg-marca {
+  color: #6fec9d;
+}
+
+/* ---- Estudios.css ---- */
+html.tema-oscuro .estudio-estado {
+  color: var(--muted, #acb0b7);
+}
+
+/* ---- Inventario.css ---- */
+html.tema-oscuro .tag.revision {
+  color: #f3a468;
+}
+html.tema-oscuro .inv-stock.con {
+  color: #73e89f;
+}
+html.tema-oscuro .tag.cheapest {
+  color: #73e89f;
+}
+html.tema-oscuro .tag.no-precio {
+  color: #f3a468;
+}
+html.tema-oscuro .prot-insignia {
+  background: #282b2f;
+  color: #b9c1cb;
+}
+html.tema-oscuro .prot-insignia.tone-cc {
+  background: #4a4020;
+  color: #f39b68;
+}
+html.tema-oscuro .prot-insignia.tone-ac {
+  background: #1e3245;
+  color: #90b4f3;
+}
+html.tema-oscuro .prot-insignia.tone-panel {
+  background: #2d3036;
+  color: #c3cad6;
+}
+html.tema-oscuro .prot-insignia.tone-trafo {
+  background: #1c193a;
+  color: #c6b7e9;
+}
+html.tema-oscuro .marca-logo {
+  background: #1b2127;
+  border: 1px solid #515760;
+  color: #b9c1cb;
+}
+html.tema-oscuro .lists-manager {
+  border: 1px solid var(--border, #444951);
+}
+html.tema-oscuro .lists-col li {
+  border-top: 1px solid var(--border, #444951);
+}
+html.tema-oscuro .lists-quitar {
+  color: #ec8282;
+}
+
+/* ---- PanelHistorialPrecios.css ---- */
+html.tema-oscuro .ph-tabla .down {
+  color: #78e397;
+}
+
+/* ---- PlanPagos.css ---- */
+html.tema-oscuro .plan-tabla tfoot .good td:nth-child(2) {
+  color: #73e89f;
+}
+
+/* ---- SubidaContrato.css ---- */
+html.tema-oscuro .conf.alta {
+  color: #73e89f;
+}
+html.tema-oscuro .conf.media,
+html.tema-oscuro .conf.baja {
+  color: #f3a468;
+}
+html.tema-oscuro .checks li.ok .check-icon {
+  color: #6fec9d;
+}
+html.tema-oscuro .checks li.warn .check-icon {
+  color: #f5c083;
+}
+
+/* ---- TableroTareas.css ---- */
 html.tema-oscuro .tarjeta-waiting {
+  color: #f3a468;
+}
+
+/* ---- VisorEscaneo.css ---- */
+html.tema-oscuro .escaneo-cuerpo iframe {
+  background: #1b2127;
+}
+
+/* ---- VistaCambios.css ---- */
+html.tema-oscuro .up {
+  color: #f3a468;
+}
+html.tema-oscuro .down {
+  color: #73e89f;
+}
+html.tema-oscuro .tag {
+  color: #f3a468;
+}
+html.tema-oscuro .ok-text {
+  color: #73e89f;
+}
+html.tema-oscuro .aviso-text {
   color: #f3a468;
 }

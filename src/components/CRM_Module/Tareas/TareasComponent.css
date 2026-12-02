@@ -314,21 +314,21 @@
 
 /* El título es lo que identifica la tarea: se le reserva un mínimo para que no
    quede en dos palabras cortadas cuando el nombre del cliente es largo. */
-.th-col-titulo { width: 21%; min-width: 155px; }
-.th-col-cliente { width: 16%; }
+.th-col-titulo { width: 18%; min-width: 155px; }
+.th-col-cliente { width: 14%; }
 .th-col-asignado { width: 11%; }
-.th-col-estado { width: 10%; }
+.th-col-estado { width: 11%; }
 .th-col-prioridad { width: 8%; }
-.th-col-categoria { width: 10%; }
-.th-col-fecha { width: 9%; }
-.th-col-tiempo { width: 7%; }
+.th-col-categoria { width: 9%; }
+.th-col-fecha { width: 8%; }
+.th-col-tiempo { width: 8%; }
 /* Sin la columna Tiempo (Workmeter desactivado): anchos de antes */
-.tabla-sin-tiempo .th-col-titulo { width: 22%; }
-.tabla-sin-tiempo .th-col-cliente { width: 19%; }
+.tabla-sin-tiempo .th-col-titulo { width: 21%; }
+.tabla-sin-tiempo .th-col-cliente { width: 16%; }
 .tabla-sin-tiempo .th-col-asignado { width: 12%; }
 .tabla-sin-tiempo .th-col-prioridad { width: 9%; }
 .tabla-sin-tiempo .th-col-categoria { width: 11%; }
-.th-col-acciones { width: 8%; }
+.th-col-acciones { width: 13%; min-width: 210px; }
 
 /* Columna Tiempo y botón de cronómetro */
 .celda-tiempo { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
@@ -343,9 +343,6 @@
   animation: tiempoLatido 1.6s ease-in-out infinite;
 }
 @keyframes tiempoLatido { 50% { opacity: .35; } }
-.btn-cronometro { color: var(--color-brand-yellow-hex); border-color: currentColor; }
-.btn-cronometro--en-curso { color: var(--color-success); }
-.btn-cronometro:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .tiempo-punto { animation: none; } }
 
 .data-table td {
@@ -380,6 +377,7 @@
   /* A la izquierda: en las filas con solo «Ver» el ojo queda alineado con los de
      las demás filas (centrado se desplazaba) */
   justify-content: flex-start;
+  align-items: center;
   min-width: 120px;
 }
 
@@ -825,3 +823,85 @@
   border-color: var(--primary-color);
   box-shadow: 0 0 0 2px rgba(var(--color-brand-yellow-rgb), 0.15);
 }
+
+.chip-proyecto {
+  flex: none;
+  margin-left: 8px;
+  color: #2980b9;
+  text-decoration: none;
+}
+.chip-proyecto:hover { color: #1f6391; }
+
+
+/* ---- Tiempo: valor y situación (en curso / en pausa / sin empezar) ---- */
+.celda-tiempo .tiempo-valor { display: block; }
+.tiempo-situacion { display: block; font-size: 0.68rem; font-weight: 400; color: var(--text-secondary); }
+.celda-tiempo--en-curso .tiempo-situacion { color: var(--color-success); }
+
+/* ---- Estado clicable ---- */
+.estado-badge--boton {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  transition: filter 0.15s ease;
+}
+.estado-badge--boton:hover { filter: brightness(0.92); }
+.estado-badge--boton:focus-visible { outline: 2px solid var(--color-brand-yellow-hex); outline-offset: 2px; }
+.estado-badge--boton[aria-expanded="true"] { filter: brightness(0.88); }
+.estado-badge .estado-chevron { font-size: 0.55rem; opacity: 0.85; margin-left: 2px; }
+.estado-badge--fijo { cursor: default; }
+
+/* ---- Acciones: grupo de trabajo (completar o reabrir) | consulta (ver, editar, eliminar) ---- */
+.action-buttons { gap: 10px; }
+.grupo-trabajo { display: flex; gap: 6px; min-width: 38px; padding: 3px; border-radius: 10px; justify-content: flex-end; }
+.grupo-trabajo .btn-icon {
+  width: 32px;
+  height: 32px;
+  background: #fff;
+  border: 1.5px solid currentColor;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.btn-completar-rapido { color: #2e7d32; }
+.btn-completar-rapido:hover:not(:disabled) { background: #ecf6ed; }
+.btn-completar-rapido:disabled { opacity: 0.5; cursor: default; }
+.btn-reabrir { color: #b45309; }
+.btn-reabrir:hover:not(:disabled) { background: #fff7e0; }
+.btn-reabrir:disabled { opacity: 0.5; cursor: default; }
+.acciones-separador { width: 1px; height: 22px; background: var(--border-color, #e5e7eb); }
+
+/* ---- Superposición de estado / completar ---- */
+.popover-tarea-fondo { position: fixed; inset: 0; z-index: 1999; background: transparent; }
+.popover-tarea {
+  position: fixed;
+  z-index: 2000;
+  max-width: calc(100vw - 16px);
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2);
+  outline: none;
+}
+.popover-tarea__titulo { margin: 0 0 10px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; }
+.popover-tarea__tarea { margin: 0 0 10px; font-weight: 600; font-size: 0.88rem; overflow-wrap: anywhere; }
+.popover-tarea__aviso { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 7px 10px; border-radius: 8px; background: #fff7e0; color: #8a5a00; font-size: 0.78rem; }
+.popover-tarea__opciones { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.popover-tarea__opcion { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 0.85rem; cursor: pointer; }
+.popover-tarea__opcion:hover { background: #f6f7f9; }
+.popover-tarea__opcion:focus-within { box-shadow: 0 0 0 2px rgba(252, 215, 0, 0.55); }
+.popover-tarea__opcion--sel { border-color: var(--color-brand-yellow-hex); background: #fffbe0; }
+.popover-tarea__punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.popover-tarea__etiqueta { display: block; margin-bottom: 6px; font-size: 0.78rem; font-weight: 600; color: #374151; }
+.popover-tarea .requerido { color: #dc2626; }
+.popover-tarea__texto { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 0.85rem; border: 1px solid #d1d5db; border-radius: 8px; resize: none; }
+.popover-tarea__texto:focus { outline: none; border-color: var(--color-brand-yellow-hex); box-shadow: 0 0 0 3px rgba(252, 215, 0, 0.25); }
+.popover-tarea__pie { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+
+/* Trabajo general (llamadas, incidencias…): una fila por tipo que se despliega en una por cliente */
+.fila-grupo { cursor: pointer; background-color: #f1f5f9; font-weight: 600; }
+.fila-grupo:hover { background-color: #e8eef5; }
+.fila-grupo:focus-visible { outline: 2px solid var(--color-brand-yellow-hex); outline-offset: -2px; }
+.fila-grupo .grupo-chevron { flex: none; width: 12px; font-size: 0.75rem; color: var(--text-secondary); }
+.fila-grupo .grupo-clientes { font-weight: 500; color: var(--text-secondary); }
+.tarea-hija > td:first-child { padding-left: 34px; border-left: 3px solid var(--color-brand-yellow-hex); }

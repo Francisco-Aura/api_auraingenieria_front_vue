@@ -1,21 +1,22 @@
 // Workmeter: widget de escritorio con el cronómetro de tareas de la intranet.
 // Ventana sin marco, siempre encima, que arranca con Windows y recuerda su posición.
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, session, powerMonitor } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, session, powerMonitor, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
 const ANCHO = 340;
-const ALTO_COMPLETO = 460;
-const ALTO_MINIMO = 92; // rectángulo: título, tiempo y un botón
+const ALTO_MAXIMO_TOPE = 760; // lo más alto que llega el panel que se abre sobre la píldora, aunque la pantalla dé más
+const ANCHO_PANEL_TOPE = 580; // ancho del panel de tareas abierto (la píldora sola mide ANCHO)
+const ALTO_MINIMO = 92; // píldora: título, tiempo y un botón
 const MARGEN = 16;
 
 const CONFIG_POR_DEFECTO = {
   // Dirección de la intranet (el widget añade /api). En desarrollo, el servidor de `npm run serve`.
   servidor: 'http://localhost:8080',
   usuario: null, // { id, nombre, nivelAcceso, ... } de la última sesión; la contraseña nunca se guarda
-  modo: 'minimo', // 'minimo' (píldora) o 'completo' (lista de tareas)
   arrancarConWindows: true,
   inactividadMin: 2, // minutos sin teclado ni ratón tras los que se pausa el cronómetro (0 = no pausar)
+  anclado: true, // pegado a la esquina inferior derecha: crece hacia arriba y no se arrastra
   posicion: null // { x, y }
 };
 
@@ -23,6 +24,8 @@ let config = { ...CONFIG_POR_DEFECTO };
 let ventana = null;
 let bandeja = null;
 let saliendo = false;
+let sacudiendo = false;
+let notificacion = null; // referencia viva mientras se ve (si no, el recolector la puede descartar y no llega el clic)
 
 // ---------- Configuración persistente ----------
 
@@ -51,7 +54,7 @@ function guardarConfig() {
 // ---------- Ventana ----------
 
 function altoActual() {
-  return config.modo === 'minimo' ? ALTO_MINIMO : ALTO_COMPLETO;
+  return ALTO_MINIMO;
 }
 
 // Devuelve una posición que cae dentro de alguna pantalla (por si se desconectó el monitor donde estaba).
@@ -68,9 +71,15 @@ function posicionValida(pos, ancho, alto) {
   return { x: a.x + a.width - ancho - MARGEN, y: a.y + MARGEN };
 }
 
+// Esquina inferior derecha del área de trabajo (sin la barra de tareas) de la pantalla indicada.
+function posicionAnclada(alto, pantalla = screen.getPrimaryDisplay(), ancho = ANCHO) {
+  const a = pantalla.workArea;
+  return { x: a.x + a.width - ancho - MARGEN, y: a.y + a.height - alto - MARGEN };
+}
+
 function crearVentana() {
   const alto = altoActual();
-  const pos = posicionValida(config.posicion, ANCHO, alto);
+  const pos = config.anclado ? posicionAnclada(alto) : posicionValida(config.posicion, ANCHO, alto);
 
   ventana = new BrowserWindow({
     width: ANCHO,
@@ -101,8 +110,9 @@ function crearVentana() {
   ventana.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   ventana.once('ready-to-show', () => ventana.show());
 
-  // Recordar dónde la deja el usuario.
+  // Recordar dónde la deja el usuario (no la posición de mitad de una sacudida).
   ventana.on('moved', () => {
+    if (sacudiendo || config.anclado) return;
     const [x, y] = ventana.getPosition();
     config.posicion = { x, y };
     guardarConfig();
@@ -118,6 +128,8 @@ function crearVentana() {
 
   // Sin enlaces externos dentro del widget.
   ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // Apagado o cierre de sesión de Windows: no se puede esperar, pero se avisa para que la pausa quede al menos guardada.
+  ventana.on('session-end', () => { if (!ventana.isDestroyed()) ventana.webContents.send('cerrando'); });
   ventana.webContents.on('will-navigate', e => e.preventDefault());
 }
 
@@ -127,21 +139,34 @@ function mostrarVentana() {
   ventana.focus();
 }
 
-// Cambia el alto de la ventana sin moverla, salvo para que no se salga por abajo de la pantalla.
-function ponerAlto(alto) {
-  if (!ventana) return;
-  const b = ventana.getBounds();
-  const area = screen.getDisplayMatching(b).workArea;
-  const y = Math.max(area.y, Math.min(b.y, area.y + area.height - alto));
-  ventana.setBounds({ x: b.x, y, width: ANCHO, height: alto });
+// El panel crece hasta lo que deja la pantalla (sin la barra de tareas y con el margen de arriba y de abajo), con un tope
+function altoMaximo() {
+  const pantalla = ventana && !ventana.isDestroyed() ? screen.getDisplayMatching(ventana.getBounds()) : screen.getPrimaryDisplay();
+  return Math.max(ALTO_MINIMO, Math.min(ALTO_MAXIMO_TOPE, pantalla.workArea.height - 2 * MARGEN));
 }
 
-// persistir=false: cambio temporal (p. ej. se amplía para pedir el login, pero se recuerda la preferencia).
-function ajustarModo(modo, persistir = true) {
-  if (modo !== 'minimo' && modo !== 'completo') return;
-  config.modo = modo;
-  if (persistir) guardarConfig();
-  ponerAlto(altoActual());
+// El panel de tareas también crece a lo ancho, para poder leer los títulos: hasta lo que deja la pantalla, con un tope
+function anchoPanel() {
+  const pantalla = ventana && !ventana.isDestroyed() ? screen.getDisplayMatching(ventana.getBounds()) : screen.getPrimaryDisplay();
+  return Math.max(ANCHO, Math.min(ANCHO_PANEL_TOPE, pantalla.workArea.width - 2 * MARGEN));
+}
+
+// Cambia el tamaño de la ventana dejando quietos el borde de abajo y el de la derecha: la píldora no se mueve y el panel se abre
+// hacia arriba y hacia la izquierda. (Anclada, esos bordes son los de la esquina inferior derecha de la pantalla.)
+function ponerAlto(alto, ancho = ANCHO) {
+  if (!ventana) return;
+  const b = ventana.getBounds();
+  const pantalla = screen.getDisplayMatching(b);
+  if (config.anclado) {
+    const pos = posicionAnclada(alto, pantalla, ancho);
+    ventana.setBounds({ x: pos.x, y: pos.y, width: ancho, height: alto });
+    return;
+  }
+  const area = pantalla.workArea;
+  const abajo = Math.min(b.y + b.height, area.y + area.height);
+  const y = Math.max(area.y, abajo - alto);
+  const x = Math.max(area.x, b.x + b.width - ancho);
+  ventana.setBounds({ x, y, width: ancho, height: alto });
 }
 
 // ---------- Arranque con Windows ----------
@@ -168,16 +193,7 @@ function actualizarMenuBandeja() {
   if (!bandeja) return;
   bandeja.setContextMenu(Menu.buildFromTemplate([
     { label: 'Mostrar Workmeter', click: mostrarVentana },
-    {
-      label: 'Vista mínima',
-      type: 'checkbox',
-      checked: config.modo === 'minimo',
-      click: item => {
-        const modo = item.checked ? 'minimo' : 'completo';
-        ajustarModo(modo);
-        ventana && ventana.webContents.send('modo', modo);
-      }
-    },
+    { label: 'Ocultar Workmeter', click: () => { if (ventana && !ventana.isDestroyed()) ventana.hide(); } },
     {
       label: 'Iniciar con Windows',
       type: 'checkbox',
@@ -199,6 +215,7 @@ function actualizarMenuBandeja() {
 // suspendido) para que pause el cronómetro y el servidor recorte el tramo a ese momento.
 
 let inactividadAvisada = false;
+let inactivoDesde = null; // cuándo dejó de haber actividad (para decir cuánto estuvo fuera al volver)
 let sinActividadDesde = null; // bloqueo o suspensión: cuándo empezó
 
 function avisarInactividad(segundos, motivo) {
@@ -213,12 +230,20 @@ function vigilarInactividad() {
     if (inactivo >= limite) {
       if (!inactividadAvisada) {
         inactividadAvisada = true;
+        inactivoDesde = Date.now() - inactivo * 1000;
         avisarInactividad(inactivo, 'inactividad');
       }
     } else {
+      if (inactividadAvisada && inactivoDesde != null) {
+        // Ha vuelto: la ventana le pregunta qué estaba haciendo.
+        const segundos = (Date.now() - inactivoDesde) / 1000;
+        mostrarVentana();
+        if (ventana && !ventana.isDestroyed()) ventana.webContents.send('regreso', { segundos: Math.round(segundos) });
+      }
       inactividadAvisada = false;
+      inactivoDesde = null;
     }
-  }, 15000);
+  }, 5000);
 
   // Al bloquear o suspender se pausa ya; al volver se descuenta lo que estuvo fuera (la suspensión no deja hacer la llamada).
   const empezar = () => { if (sinActividadDesde == null) sinActividadDesde = Date.now(); };
@@ -235,6 +260,43 @@ function vigilarInactividad() {
   powerMonitor.on('resume', () => terminar('suspension'));
 }
 
+// ---------- Aviso de «sin tarea en curso» ----------
+// La ventana decide cuándo avisar (sabe si hay tarea corriendo); aquí solo están los medios: sacudirse, notificar y
+// decir cuánto lleva el usuario sin tocar el equipo.
+
+// Vibración corta de la ventana. Si estaba oculta en la bandeja, sale sin quitarle el foco a lo que el usuario esté haciendo.
+function sacudirVentana() {
+  if (!ventana || ventana.isDestroyed() || sacudiendo) return;
+  if (!ventana.isVisible()) ventana.showInactive();
+  const origen = ventana.getBounds();
+  const desplazamientos = [-9, 9, -7, 7, -5, 5, -3, 3, 0];
+  let i = 0;
+  sacudiendo = true;
+  const temporizador = setInterval(() => {
+    if (!ventana || ventana.isDestroyed()) {
+      clearInterval(temporizador);
+      sacudiendo = false;
+      return;
+    }
+    // setBounds con el tamaño original en cada paso: con escalado de pantalla, solo mover puede ir cambiando el tamaño.
+    ventana.setBounds({ ...origen, x: origen.x + desplazamientos[i] });
+    i += 1;
+    if (i >= desplazamientos.length) {
+      clearInterval(temporizador);
+      ventana.setBounds(origen);
+      sacudiendo = false;
+    }
+  }, 35);
+}
+
+function notificar(titulo, cuerpo) {
+  if (!Notification.isSupported()) return;
+  notificacion = new Notification({ title: String(titulo || 'Workmeter'), body: String(cuerpo || ''), silent: true });
+  notificacion.on('click', mostrarVentana);
+  notificacion.on('close', () => { notificacion = null; });
+  notificacion.show();
+}
+
 function salir() {
   saliendo = true;
   app.quit();
@@ -245,7 +307,9 @@ function salir() {
 ipcMain.handle('config:leer', () => ({
   servidor: config.servidor,
   usuario: config.usuario,
-  modo: config.modo,
+  anclado: !!config.anclado,
+  altoMaximo: altoMaximo(),
+  anchoPanel: anchoPanel(),
   empaquetada: app.isPackaged,
   version: app.getVersion()
 }));
@@ -265,17 +329,34 @@ ipcMain.handle('sesion:guardar', (_e, usuario) => {
   guardarConfig();
 });
 
-ipcMain.handle('ventana:modo', (_e, modo, persistir) => {
-  ajustarModo(modo, persistir !== false);
-  actualizarMenuBandeja();
+// Alto de la ventana mientras se abre el panel sobre la píldora (lista de tareas, login, ajustes…); 0 la deja en la píldora sola.
+ipcMain.handle('ventana:alto', (_e, alto, ancho) => {
+  const n = Number(alto);
+  if (!Number.isFinite(n)) return;
+  const a = Number(ancho);
+  ponerAlto(Math.max(ALTO_MINIMO, Math.min(Math.round(n), altoMaximo())),
+    Number.isFinite(a) ? Math.max(ANCHO, Math.min(Math.round(a), anchoPanel())) : ANCHO);
 });
 
-// Alto temporal de la píldora mientras se despliega el selector de tarea.
-// (libre: también fuera de la vista mínima, para que login y ajustes no dejen espacio vacío)
-ipcMain.handle('ventana:alto', (_e, alto, libre) => {
-  const n = Number(alto);
-  if ((config.modo !== 'minimo' && !libre) || !Number.isFinite(n)) return;
-  ponerAlto(Math.max(ALTO_MINIMO, Math.min(Math.round(n), 400)));
+ipcMain.handle('atencion:sacudir', sacudirVentana);
+ipcMain.handle('atencion:notificar', (_e, titulo, cuerpo) => notificar(titulo, cuerpo));
+ipcMain.handle('atencion:inactivo', () => powerMonitor.getSystemIdleTime());
+// El tooltip de la bandeja dice si falta una tarea en curso (se ve aunque la ventana esté oculta).
+ipcMain.handle('atencion:estado', (_e, sinTarea) => {
+  if (bandeja) bandeja.setToolTip(sinTarea ? 'Workmeter · sin tarea en curso' : 'Workmeter');
+});
+
+// Fijar (esquina inferior derecha, crece hacia arriba) o soltar (se arrastra donde se quiera).
+ipcMain.handle('ventana:anclar', (_e, valor) => {
+  config.anclado = !!valor;
+  if (config.anclado && ventana) {
+    ponerAlto(ventana.getBounds().height, ventana.getBounds().width);
+  } else if (ventana) {
+    const [x, y] = ventana.getPosition();
+    config.posicion = { x, y }; // al soltarla se queda donde estaba
+  }
+  guardarConfig();
+  return config.anclado;
 });
 
 ipcMain.handle('ventana:ocultar', () => ventana && ventana.hide());
@@ -308,8 +389,8 @@ ipcMain.handle('api:peticion', async (_e, { metodo = 'GET', ruta, cuerpo }) => {
     try { datos = texto ? JSON.parse(texto) : null; } catch (err) { datos = texto; }
     return { ok: resp.ok, estado: resp.status, datos };
   } catch (err) {
-    const sinRed = err && (err.name === 'TimeoutError' || err.name === 'AbortError' || err.cause);
-    return { ok: false, estado: 0, datos: null, error: sinRed ? 'No se pudo conectar con el servidor' : String(err) };
+    // Cualquier fallo de fetch (servidor caído, sin red, tiempo agotado) es «sin conexión»: el widget lo trata como tal.
+    return { ok: false, estado: 0, datos: null, error: 'No se pudo conectar con el servidor', detalle: String(err) };
   }
 });
 
@@ -322,6 +403,7 @@ if (!unica) {
   app.on('second-instance', mostrarVentana);
 
   app.whenReady().then(() => {
+    app.setAppUserModelId('es.auraingenieria.workmeter'); // las notificaciones de Windows lo necesitan también sin instalar
     cargarConfig();
     aplicarArranque();
     crearVentana();
@@ -331,5 +413,15 @@ if (!unica) {
 
   // Es un widget residente: no sale al cerrar la ventana.
   app.on('window-all-closed', e => { if (!saliendo) e.preventDefault(); });
-  app.on('before-quit', () => { saliendo = true; });
+  // Antes de salir, la ventana pausa el cronómetro (o lo deja en cola si no hay conexión) y avisa de que ya puede cerrarse.
+  let cierreIniciado = false;
+  app.on('before-quit', e => {
+    saliendo = true;
+    if (cierreIniciado || !ventana || ventana.isDestroyed()) return;
+    cierreIniciado = true;
+    e.preventDefault();
+    ipcMain.once('app:cierre-listo', () => app.quit());
+    ventana.webContents.send('cerrando');
+    setTimeout(() => app.quit(), 4000);
+  });
 }

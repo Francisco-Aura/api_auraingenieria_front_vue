@@ -744,3 +744,12 @@ textarea {
 body.aura-modal-abierto {
   overflow: hidden !important;
 }
+
+/* Fila de trabajo general agrupado (Tareas): la columna fija de Acciones lleva el mismo color que la fila */
+.tabla-desborda .data-table--acciones-fijas tbody tr.fila-grupo td:last-child:not(#aura-tabla) {
+  background-color: #f1f5f9;
+}
+
+.tabla-desborda .data-table--acciones-fijas tbody tr.fila-grupo:hover td:last-child:not(#aura-tabla) {
+  background-color: #e8eef5;
+}

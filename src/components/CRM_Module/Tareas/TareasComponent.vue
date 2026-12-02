@@ -35,10 +35,6 @@
             <i :class="mostrarCompletadas ? 'fas fa-tasks' : 'fas fa-check-circle'"></i>
             <span>{{ mostrarCompletadas ? 'Ver pendientes' : 'Ver completadas' }}</span>
           </button>
-          <button v-if="workmeterActivo && esAdmin" class="btn btn-refresh" @click="mostrarResumenTiempo = true" title="Tiempo trabajado por trabajador">
-            <i class="fas fa-stopwatch"></i>
-            <span>Tiempos</span>
-          </button>
           <button class="btn btn-create" @click="abrirModalCrearTarea" title="Crear nueva tarea">
             <i class="fas fa-plus-circle"></i>
             <span>Crear tarea</span>
@@ -199,14 +195,56 @@
                 <td v-for="col in (workmeterActivo ? 9 : 8)" :key="col"><div class="skeleton-line skeleton-line--md"></div></td>
               </tr>
             </template>
-            <tr v-for="tarea in paginatedTareas" v-show="!cargando" :key="tarea.id" 
-                :class="{ 'tarea-vencida': tarea.vencida, 'tarea-completada': tarea.estadoFinal, 'tarea-fijada': tarea.fijada }">
+            <template v-for="fila in paginatedFilas" :key="fila.clave">
+            <!-- Trabajo general (llamadas, incidencias…): una fila por tipo y, desplegada, una por cliente -->
+            <tr v-if="fila.grupo" v-show="!cargando" class="fila-grupo" tabindex="0" role="button"
+                :aria-expanded="grupoAbierto(fila) ? 'true' : 'false'"
+                @click="alternarGrupo(fila)" @keydown.enter.prevent="alternarGrupo(fila)" @keydown.space.prevent="alternarGrupo(fila)">
+              <td class="text-truncate" :title="fila.tareas[0].subcategoriaNombre">
+                <span class="titulo-container">
+                  <i class="fas grupo-chevron" :class="grupoAbierto(fila) ? 'fa-chevron-down' : 'fa-chevron-right'" aria-hidden="true"></i>
+                  <span class="titulo-texto">{{ fila.tareas[0].subcategoriaNombre }}</span>
+                </span>
+              </td>
+              <td class="text-truncate" :title="nombresClientes(fila)">
+                <span class="grupo-clientes"><i class="fas fa-user-circle"></i> {{ fila.tareas.length }} clientes</span>
+              </td>
+              <td class="text-truncate" :title="fila.tareas[0].usuarioAsignadoNombre || '-'">
+                <span v-if="fila.tareas[0].usuarioAsignadoNombre">{{ fila.tareas[0].usuarioAsignadoNombre }}</span>
+                <span v-else class="text-muted">-</span>
+              </td>
+              <td><span class="text-muted">-</span></td>
+              <td><span class="text-muted">-</span></td>
+              <td class="text-truncate" :title="fila.tareas[0].categoriaNombre || '-'">
+                <span v-if="fila.tareas[0].categoriaNombre" class="categoria-badge">{{ fila.tareas[0].categoriaNombre }}</span>
+                <span v-else class="text-muted">-</span>
+              </td>
+              <td><span class="text-muted">-</span></td>
+              <td v-if="workmeterActivo" class="celda-tiempo" :class="{ 'celda-tiempo--en-curso': grupoEnCurso(fila) }"
+                  :title="grupoEnCurso(fila) ? 'Hay un cronómetro en marcha en uno de los clientes' : 'Tiempo activo acumulado de todos los clientes'">
+                <span class="tiempo-valor">
+                  <span v-if="grupoEnCurso(fila)" class="tiempo-punto" aria-hidden="true"></span>
+                  {{ formatearTiempo(segundosGrupo(fila)) }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button type="button" class="btn-icon" tabindex="-1" :title="grupoAbierto(fila) ? 'Ocultar los clientes' : 'Ver los clientes'"
+                          :aria-label="grupoAbierto(fila) ? 'Ocultar los clientes' : 'Ver los clientes'">
+                    <i class="fas" :class="grupoAbierto(fila) ? 'fa-angle-up' : 'fa-angle-down'"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr v-for="tarea in filaVisibles(fila)" v-show="!cargando" :key="tarea.id"
+                :class="{ 'tarea-vencida': tarea.vencida, 'tarea-completada': tarea.estadoFinal, 'tarea-fijada': tarea.fijada, 'tarea-hija': fila.grupo }">
               <td class="text-truncate" :title="tarea.titulo">
                 <span class="titulo-container">
                   <button class="btn-pin" @click.stop="toggleFijada(tarea)" :title="tarea.fijada ? 'Quitar fijado' : 'Fijar tarea'">
                     <i class="fas fa-thumbtack" :class="{ 'pin-activo': tarea.fijada }"></i>
                   </button>
                   <span class="titulo-texto">{{ tarea.titulo }}</span>
+                  <router-link v-if="tarea.proyectoId && tarea.tareaProyectoId" class="chip-proyecto" :to="{ path: '/dashboard/planificador', query: { proyecto: tarea.proyectoId, tarea: tarea.tareaProyectoId } }" :title="'Abrir en el Planificador: ' + tarea.proyectoNombre" @click.stop><i class="fas fa-project-diagram"></i></router-link>
                 </span>
               </td>
               <td class="text-truncate" :title="tarea.clienteRelacionadoNombre || tarea.clientePotencialNombre || '-'">
@@ -229,7 +267,21 @@
                 <span v-else class="text-muted">-</span>
               </td>
               <td>
-                <span class="estado-badge" :style="{ backgroundColor: tarea.estadoColor, color: colorTextoSobre(tarea.estadoColor) }">
+                <!-- Tarea del Planificador: su estado se cambia allí -->
+                <span v-if="tarea.tareaProyectoId" class="estado-badge estado-badge--fijo" title="El estado se gestiona desde el proyecto"
+                      :style="{ backgroundColor: tarea.estadoColor, color: colorTextoSobre(tarea.estadoColor) }">
+                  <i class="fas fa-lock"></i>
+                  {{ tarea.estadoNombre }}
+                </span>
+                <button v-else-if="opcionesEstado(tarea).length" type="button" class="estado-badge estado-badge--boton"
+                        :style="{ backgroundColor: tarea.estadoColor, color: colorTextoSobre(tarea.estadoColor) }"
+                        aria-haspopup="dialog" :aria-expanded="popoverAbiertoEn('estado', tarea) ? 'true' : 'false'"
+                        :title="'Cambiar el estado de la tarea'" @click.stop="abrirPopover($event, 'estado', tarea)">
+                  <i :class="getEstadoIcon(formatearEstadoNombre(tarea.estadoNombre))"></i>
+                  {{ tarea.estadoNombre }}
+                  <i class="fas fa-chevron-down estado-chevron" aria-hidden="true"></i>
+                </button>
+                <span v-else class="estado-badge" :style="{ backgroundColor: tarea.estadoColor, color: colorTextoSobre(tarea.estadoColor) }">
                   <i :class="getEstadoIcon(formatearEstadoNombre(tarea.estadoNombre))"></i>
                   {{ tarea.estadoNombre }}
                 </span>
@@ -248,32 +300,44 @@
               </td>
               <td v-if="workmeterActivo" class="celda-tiempo" :class="{ 'celda-tiempo--en-curso': tareaEnCurso(tarea) }"
                   :title="tareaEnCurso(tarea) ? 'Cronómetro en marcha' : 'Tiempo activo acumulado'">
-                <span v-if="tareaEnCurso(tarea)" class="tiempo-punto" aria-hidden="true"></span>
-                {{ formatearTiempo(segundosTarea(tarea)) }}
+                <span class="tiempo-valor">
+                  <span v-if="tareaEnCurso(tarea)" class="tiempo-punto" aria-hidden="true"></span>
+                  {{ formatearTiempo(segundosTarea(tarea)) }}
+                </span>
+                <small v-if="situacionTiempo(tarea)" class="tiempo-situacion">{{ situacionTiempo(tarea) }}</small>
               </td>
               <td>
                 <div class="action-buttons">
-                  <button v-if="workmeterActivo && puedeCronometrar(tarea)" class="btn-icon btn-cronometro"
-                          :class="{ 'btn-cronometro--en-curso': tareaEnCurso(tarea) }"
-                          :disabled="cambiandoEstadoTarea"
-                          @click="alternarCronometro(tarea)"
-                          :title="tareaEnCurso(tarea) ? 'Pausar cronómetro' : 'Iniciar cronómetro'"
-                          :aria-label="tareaEnCurso(tarea) ? 'Pausar cronómetro de la tarea' : 'Iniciar cronómetro de la tarea'">
-                    <i :class="tareaEnCurso(tarea) ? 'fas fa-pause' : 'fas fa-play'"></i>
-                  </button>
+                  <!-- Trabajo sobre la tarea: completarla o reabrirla. El cronómetro se maneja solo desde la app Workmeter -->
+                  <div class="grupo-trabajo">
+                    <button v-if="puedeCompletarRapido(tarea)" type="button" class="btn-icon btn-completar-rapido"
+                            :disabled="cambiandoEstadoTarea" aria-haspopup="dialog"
+                            title="Completar tarea" aria-label="Completar tarea"
+                            @click.stop="abrirPopover($event, 'completar', tarea)">
+                      <i class="fas fa-check"></i>
+                    </button>
+                    <button v-if="puedeReabrir(tarea)" type="button" class="btn-icon btn-reabrir"
+                            :disabled="cambiandoEstadoTarea" aria-haspopup="dialog"
+                            title="Reabrir tarea" aria-label="Reabrir tarea"
+                            @click.stop="abrirPopover($event, 'reabrir', tarea)">
+                      <i class="fas fa-undo-alt"></i>
+                    </button>
+                  </div>
+                  <span class="acciones-separador" aria-hidden="true"></span>
                   <button class="btn-icon btn-view" @click="handleVerDetalle(tarea)" title="Ver detalle" aria-label="Ver detalle de tarea">
                     <i class="fas fa-eye"></i>
                   </button>
                   <button v-if="puedeEditarTarea(tarea)" class="btn-icon btn-edit" @click="handleActualizarTarea(tarea)" title="Editar" aria-label="Editar tarea">
                     <i class="fas fa-edit"></i>
                   </button>
-                  <button v-if="puedeEliminarTarea(tarea)" class="btn-icon btn-delete" @click="handleEliminarTarea(tarea.id)" title="Eliminar tarea" aria-label="Eliminar tarea">
+                  <button v-if="puedeEliminarTarea(tarea) && !tarea.tareaProyectoId" class="btn-icon btn-delete" @click="handleEliminarTarea(tarea.id)" title="Eliminar tarea" aria-label="Eliminar tarea">
                     <i class="fas fa-trash"></i>
                   </button>
                 </div>
               </td>
             </tr>
-            <tr v-if="!cargando && paginatedTareas.length === 0">
+            </template>
+            <tr v-if="!cargando && paginatedFilas.length === 0">
               <td :colspan="workmeterActivo ? 9 : 8" class="text-center py-4">
                 <div class="empty-state">
                   <i class="fas fa-search fa-3x text-muted"></i>
@@ -305,7 +369,7 @@
           </select>
         </div>
         <div class="pagination-info">
-          Mostrando {{ tareasFiltradas.length ? paginationStart : 0 }} - {{ paginationEnd }} de {{ tareasFiltradas.length }} registros
+          Mostrando {{ filasTabla.length ? paginationStart : 0 }} - {{ paginationEnd }} de {{ filasTabla.length }} registros
         </div>
         <div class="pagination-buttons">
           <button 
@@ -351,12 +415,59 @@
       :value="mostrarModalDetalle"
       :tarea="tareaDetalle"
       :estados="estados"
+      :cambio-estado="false"
       :guardando="cambiandoEstadoTarea"
       @actualizar="handleActualizarTarea"
       @cambiar-estado="handleCambiarEstado"
       @completar-con-comentario="handleCompletarConComentario"
       @cerrar="cerrarModalDetalle"
     />
+
+    <!-- Cambio de estado y completar desde la tabla: superposición bajo el botón, sin mover filas -->
+    <Teleport to="body">
+      <div v-if="popover && tareaPopover" class="popover-tarea-fondo" @click="cerrarPopover"></div>
+      <div v-if="popover && tareaPopover" ref="popover" class="popover-tarea" role="dialog" tabindex="-1"
+           :aria-label="{ estado: 'Cambiar estado de la tarea', reabrir: 'Reabrir tarea', completar: 'Completar tarea' }[popover.tipo]"
+           :style="popover.estilo" @click.stop @keydown.esc.stop="cerrarPopover">
+        <template v-if="popover.tipo === 'estado'">
+          <h4 class="popover-tarea__titulo">Cambiar estado a</h4>
+          <div class="popover-tarea__opciones" role="radiogroup" aria-label="Nuevo estado">
+            <label v-for="e in opcionesEstado(tareaPopover)" :key="e.id" class="popover-tarea__opcion"
+                   :class="{ 'popover-tarea__opcion--sel': popover.estadoId === e.id }">
+              <input type="radio" class="sr-only" name="estado-popover" :value="e.id" v-model="popover.estadoId">
+              <span class="popover-tarea__punto" :style="{ backgroundColor: e.colorHex || '#9ca3af' }"></span>
+              {{ formatearEstadoNombre(e.nombre) }}
+            </label>
+          </div>
+          <label class="popover-tarea__etiqueta" for="popover-tarea-texto">
+            {{ estadoPopoverEsBloqueo ? 'Motivo del bloqueo' : 'Comentario del cambio' }} <span class="requerido">*</span>
+          </label>
+        </template>
+        <template v-else-if="popover.tipo === 'reabrir'">
+          <h4 class="popover-tarea__titulo">Reabrir tarea</h4>
+          <p class="popover-tarea__tarea">{{ tareaPopover.titulo }}</p>
+          <label class="popover-tarea__etiqueta" for="popover-tarea-texto">Motivo de la reapertura <span class="requerido">*</span></label>
+        </template>
+        <template v-else>
+          <h4 class="popover-tarea__titulo">Completar tarea</h4>
+          <p class="popover-tarea__tarea">{{ tareaPopover.titulo }}</p>
+          <p v-if="tareaEnCurso(tareaPopover)" class="popover-tarea__aviso">
+            <i class="fas fa-stopwatch" aria-hidden="true"></i> El cronómetro se parará al completarla
+          </p>
+          <label class="popover-tarea__etiqueta" for="popover-tarea-texto">Resultado de la tarea <span class="requerido">*</span></label>
+        </template>
+        <textarea id="popover-tarea-texto" v-model="popover.texto" class="popover-tarea__texto" rows="3"
+                  :maxlength="popover.tipo === 'estado' && estadoPopoverEsBloqueo ? 255 : null"
+                  :placeholder="popover.tipo === 'completar' ? 'Resultado de la tarea...' : (popover.tipo === 'reabrir' ? 'Explica por qué se reabre...' : (estadoPopoverEsBloqueo ? 'Explica por qué se bloquea la tarea...' : 'Describe brevemente el cambio...'))"></textarea>
+        <div class="popover-tarea__pie">
+          <button type="button" class="btn btn-secondary" @click="cerrarPopover">Cancelar</button>
+          <button type="button" class="btn btn-primary" :disabled="!puedeEnviarPopover || cambiandoEstadoTarea" @click="confirmarPopover">
+            <i :class="cambiandoEstadoTarea ? 'fas fa-spinner fa-spin' : 'fas fa-check'"></i>
+            {{ { completar: 'Completar', reabrir: 'Reabrir' }[popover.tipo] || 'Aplicar' }}
+          </button>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- Modal de creación/edición de tarea -->
     <TareaModalCorporativo
@@ -369,14 +480,6 @@
       :guardando="guardandoTarea"
       @guardar="handleGuardarTarea"
       @cerrar="cerrarModal"
-    />
-
-    <!-- Workmeter: tiempo por trabajador (solo nivel 1) -->
-    <ResumenTiempoModal
-      v-if="workmeterActivo && esAdmin && mostrarResumenTiempo"
-      :value="mostrarResumenTiempo"
-      :usuarios="usuarios"
-      @cerrar="mostrarResumenTiempo = false"
     />
 
     <!-- Notificaciones -->
@@ -400,7 +503,6 @@ import TareaDetalleModal from './TareaDetalleModal.vue'
 import EstadisticasTareasComponent from './EstadisticasTareasComponent.vue'
 import TareaModalCorporativo from './TareaModalCorporativo.vue'
 import TareasCalendarioView from './TareasCalendarioView.vue'
-import ResumenTiempoModal from './ResumenTiempoModal.vue'
 import Spinner from '@/components/SpinnerComponent.vue'
 import { cargarExcelJS, descargarLibroExcel } from '@/utils/excel'
 import { fechaLocalISO, fechaES } from '@/utils/fechas'
@@ -418,18 +520,17 @@ export default {
     EstadisticasTareasComponent,
     TareaModalCorporativo,
     TareasCalendarioView,
-    ResumenTiempoModal,
     Spinner
   },
   data() {
     return {
       tareas: [],
       tareasFiltradas: [],
+      gruposAbiertos: {}, // clave de la fila de trabajo general → desplegada
       estados: [],
       usuarios: [],
       categorias: [],
       cargando: false,
-      mostrarResumenTiempo: false,
       mostrarCompletadas: false,
       
       // Modales
@@ -480,17 +581,35 @@ export default {
       },
 
       // Vistas
-      vistaActual: 'tabla',
+      vistaActual: this.$route.query.vista === 'calendario' ? 'calendario' : 'tabla',
 
       // Estado de guardado
       guardandoTarea: false,
       cambiandoEstadoTarea: false, // Cambio de estado/completado en curso (evita el doble clic)
+      // Superposición de la tabla: { tipo: 'estado'|'completar', tareaId, estadoId, texto, estilo }
+      popover: null,
 
       // Evita doble carga inicial cuando el watcher inmediato y mounted() coinciden
       promesaInicializacionEnCurso: null
     }
   },
   computed: {
+    // Tarea de la superposición abierta (se busca por id: la lista se recarga y sus objetos cambian)
+    tareaPopover() {
+      return this.popover ? this.tareas.find(t => t.id === this.popover.tareaId) || null : null
+    },
+    estadoPopoverEsBloqueo() {
+      const e = this.popover && this.estados.find(x => x.id === this.popover.estadoId)
+      return !!(e && e.estadoBloqueo)
+    },
+    puedeEnviarPopover() {
+      const p = this.popover
+      if (!p || !p.texto.trim()) return false
+      return p.tipo !== 'estado' || !!p.estadoId
+    },
+    estadoReapertura() {
+      return this.estados.find(e => !e.estadoFinal && !e.estadoBloqueo && !e.cuentaTiempo) || null
+    },
     esAdmin() {
       const usuario = JSON.parse(localStorage.getItem('usuario') || '{}')
       return usuario && usuario.nivelAcceso === 1
@@ -504,23 +623,49 @@ export default {
         .sort((a, b) => compararValores(a[this.sortKey], b[this.sortKey]) * signo)
     },
     
-    paginatedTareas() {
+    // El trabajo general (llamadas, incidencias, dudas…) tiene una tarea por cliente. Se junta en una sola fila por persona,
+    // categoría y subcategoría, que se despliega para ver los clientes. Un grupo de una sola tarea se ve como una tarea normal.
+    filasTabla() {
+      const filas = []
+      const grupos = new Map()
+      for (const t of this.sortedTareas) {
+        if (t.tipoSubcategoria === 'GENERAL' && t.subcategoriaId && !t.fijada) {
+          const clave = `g${t.usuarioAsignadoId}:${t.categoriaId}:${t.subcategoriaId}`
+          let fila = grupos.get(clave)
+          if (!fila) {
+            fila = { clave, grupo: true, tareas: [] }
+            grupos.set(clave, fila)
+            filas.push(fila)
+          }
+          fila.tareas.push(t)
+        } else {
+          filas.push({ clave: `t${t.id}`, grupo: false, tareas: [t] })
+        }
+      }
+      return filas.map(f => (f.grupo && f.tareas.length < 2 ? { clave: `t${f.tareas[0].id}`, grupo: false, tareas: f.tareas } : f))
+    },
+
+    paginatedFilas() {
       const start = (this.paginaActual - 1) * this.tareasPorPagina
-      const end = start + this.tareasPorPagina
-      return this.sortedTareas.slice(start, end)
+      return this.filasTabla.slice(start, start + this.tareasPorPagina)
     },
-    
+
+    // Las tareas que se ven ahora en la tabla (las de un grupo plegado no)
+    paginatedTareas() {
+      return this.paginatedFilas.flatMap(f => this.filaVisibles(f))
+    },
+
     totalPages() {
-      return Math.ceil(this.tareasFiltradas.length / this.tareasPorPagina)
+      return Math.ceil(this.filasTabla.length / this.tareasPorPagina)
     },
-    
+
     paginationStart() {
       return (this.paginaActual - 1) * this.tareasPorPagina + 1
     },
-    
+
     paginationEnd() {
       const end = this.paginaActual * this.tareasPorPagina
-      return end > this.tareasFiltradas.length ? this.tareasFiltradas.length : end
+      return end > this.filasTabla.length ? this.filasTabla.length : end
     }
   },
   watch: {
@@ -566,7 +711,7 @@ export default {
       document.addEventListener('visibilitychange', this.refrescarEnSegundoPlano)
     }
     this.temporizadorTiempo = setInterval(() => {
-      if (this.workmeterActivo && this.paginatedTareas.some(t => this.tareaEnCurso(t))) this.ahoraMs = Date.now()
+      if (this.workmeterActivo && this.paginatedFilas.some(f => f.tareas.some(t => this.tareaEnCurso(t)))) this.ahoraMs = Date.now()
     }, 1000)
     await this.inicializar()
     // Abrir detalle si viene en query params (por si el watch no lo pilló antes de cargar)
@@ -582,6 +727,32 @@ export default {
     // El backend manda la suma de los tramos de cronómetro (tiempoCronometroSegundos) y si hay uno corriendo (cronometroActivo).
     tareaEnCurso(tarea) {
       return !!tarea.cronometroActivo
+    },
+
+    // ---- Filas de trabajo general: una por tipo, desplegable por cliente ----
+    // Si se está buscando por título o cliente se muestran abiertas: quien busca quiere ver la coincidencia
+    grupoAbierto(fila) {
+      return !!this.gruposAbiertos[fila.clave] || !!(this.columnFilters.titulo || this.columnFilters.cliente)
+    },
+
+    alternarGrupo(fila) {
+      this.gruposAbiertos = { ...this.gruposAbiertos, [fila.clave]: !this.gruposAbiertos[fila.clave] }
+    },
+
+    filaVisibles(fila) {
+      return !fila.grupo || this.grupoAbierto(fila) ? fila.tareas : []
+    },
+
+    segundosGrupo(fila) {
+      return fila.tareas.reduce((suma, t) => suma + this.segundosTarea(t), 0)
+    },
+
+    grupoEnCurso(fila) {
+      return fila.tareas.some(t => this.tareaEnCurso(t))
+    },
+
+    nombresClientes(fila) {
+      return fila.tareas.map(t => t.clienteRelacionadoNombre || t.clientePotencialNombre || 'Sin cliente').join(', ')
     },
 
     segundosTarea(tarea) {
@@ -606,24 +777,85 @@ export default {
       return !!usuario && tarea.usuarioAsignadoId === usuario.id
     },
 
-    // Iniciar para el cronómetro que corriera en otra tarea y pone esta «En progreso»; pausar solo para el cronómetro.
-    async alternarCronometro(tarea) {
+    // Texto bajo el tiempo: en curso, en pausa o sin empezar (nada en las completadas)
+    situacionTiempo(tarea) {
+      if (this.tareaEnCurso(tarea)) return 'en curso'
+      if (tarea.estadoFinal) return ''
+      return (tarea.tiempoCronometroSegundos || 0) > 0 ? 'en pausa' : 'sin empezar'
+    },
+
+    // ---- Estado y completar desde la tabla ----
+    // Con el cronómetro, «En progreso» lo pone el Play: solo quedan bloquear y volver a pendiente
+    opcionesEstado(tarea) {
+      if (tarea.estadoFinal || tarea.tareaProyectoId) return []
+      const posibles = this.estados.filter(e => !e.estadoFinal && e.id !== tarea.estadoId)
+      if (this.workmeterActivo && this.puedeCronometrar(tarea)) return posibles.filter(e => !e.cuentaTiempo)
+      return posibles
+    },
+
+    // El trabajo general (llamadas, incidencias de telemedida…) perdura: no se completa, solo se le imputa tiempo
+    puedeCompletarRapido(tarea) {
+      return !tarea.estadoFinal && !tarea.tareaProyectoId && tarea.tipoSubcategoria !== 'GENERAL'
+        && this.estados.some(e => e.estadoFinal === true)
+    },
+
+    // Reabrir una completada: vuelve al primer estado normal (el que no cuenta tiempo ni bloquea, «Pendiente»)
+    puedeReabrir(tarea) {
+      return !!tarea.estadoFinal && !tarea.tareaProyectoId && !!this.estadoReapertura
+    },
+
+    popoverAbiertoEn(tipo, tarea) {
+      return !!this.popover && this.popover.tipo === tipo && this.popover.tareaId === tarea.id
+    },
+
+    abrirPopover(evento, tipo, tarea) {
       if (this.cambiandoEstadoTarea) return
-      this.cambiandoEstadoTarea = true
-      try {
-        if (this.tareaEnCurso(tarea)) {
-          await tareasApi.pausarCronometro()
-        } else {
-          await tareasApi.iniciarCronometro(tarea.id)
+      if (this.popoverAbiertoEn(tipo, tarea)) { this.cerrarPopover(); return }
+      const r = evento.currentTarget.getBoundingClientRect()
+      const ancho = tipo === 'estado' ? 300 : 320
+      // «Completar» queda a la derecha de la fila: la superposición se alinea con su borde derecho
+      const izquierda = Math.max(8, Math.min(tipo !== 'estado' ? r.right - ancho : r.left, window.innerWidth - ancho - 8))
+      // Si abajo no cabe, se abre hacia arriba
+      const abajoCabe = r.bottom + 320 < window.innerHeight
+      this.popover = {
+        tipo,
+        tareaId: tarea.id,
+        estadoId: null,
+        texto: '',
+        estilo: {
+          width: `${ancho}px`,
+          left: `${izquierda}px`,
+          ...(abajoCabe ? { top: `${r.bottom + 6}px` } : { bottom: `${window.innerHeight - r.top + 6}px` })
         }
-        await this.cargarTareas()
-        if (this.$refs.estadisticas) await this.$refs.estadisticas.cargarEstadisticas()
-      } catch (error) {
-        console.error('Error con el cronómetro de la tarea:', error)
-        this.mostrarMensaje('No se pudo cambiar el cronómetro de la tarea', 'error')
-      } finally {
-        this.cambiandoEstadoTarea = false
       }
+      this.$nextTick(() => this.$refs.popover?.focus())
+    },
+
+    cerrarPopover() {
+      this.popover = null
+    },
+
+    async confirmarPopover() {
+      const p = this.popover
+      const tarea = this.tareaPopover
+      if (!p || !tarea || !this.puedeEnviarPopover || this.cambiandoEstadoTarea) return
+      const texto = p.texto.trim()
+      let hecho
+      if (p.tipo === 'estado') {
+        hecho = await this.handleCambiarEstado(tarea.id, p.estadoId, this.estadoPopoverEsBloqueo ? texto : null, texto)
+      } else if (p.tipo === 'reabrir') {
+        if (!this.estadoReapertura) return
+        hecho = await this.handleCambiarEstado(tarea.id, this.estadoReapertura.id, null, texto)
+      } else {
+        const final = this.estados.find(e => e.estadoFinal === true)
+        if (!final) {
+          this.mostrarMensaje('No se encontró el estado de finalización. Recarga la página.', 'error')
+          return
+        }
+        hecho = await this.handleCompletarConComentario({ tareaId: tarea.id, estadoId: final.id, comentario: { contenido: texto } })
+      }
+      // Si falló se queda abierta, con el texto escrito, para reintentar
+      if (hecho) this.cerrarPopover()
     },
 
     /**
@@ -673,7 +905,9 @@ export default {
      */
     puedeEditarTarea(tarea) {
       if (!tarea) return false
-      
+      // Una completada no se edita (ni un administrador): para cambiarla se reabre
+      if (tarea.estadoFinal) return false
+
       // Si el usuario actual es admin, puede editar cualquier tarea
       if (this.esAdmin) return true
       
@@ -692,7 +926,9 @@ export default {
      */
     puedeEliminarTarea(tarea) {
       if (!tarea) return false
-      
+      // Una completada es el registro de lo que se hizo: no se elimina (ni un administrador)
+      if (tarea.estadoFinal) return false
+
       // Si el usuario actual es admin, puede eliminar cualquier tarea
       if (this.esAdmin) return true
       
@@ -792,7 +1028,7 @@ export default {
     // (carga, guardado, cambio de estado, un modal abierto) para no pisar lo que el usuario está haciendo.
     async refrescarEnSegundoPlano() {
       if (!this.workmeterActivo || document.hidden || this.cargando || this.guardandoTarea || this.cambiandoEstadoTarea
-        || this.mostrarModalCrearTarea || this.mostrarModalDetalle || this.tareaEnEdicion || this.refrescandoFondo) return
+        || this.mostrarModalCrearTarea || this.mostrarModalDetalle || this.tareaEnEdicion || this.popover || this.refrescandoFondo) return
       this.refrescandoFondo = true
       try {
         this.tareas = await this.fetchTareas()
@@ -1041,6 +1277,10 @@ export default {
     
     async handleActualizarTarea(tarea) {
       // Verificar permisos antes de permitir la edición
+      if (tarea && tarea.estadoFinal) {
+        this.mostrarMensaje('Una tarea completada no se puede editar: reábrela si hay que cambiarla.', 'warning')
+        return
+      }
       if (!this.puedeEditarTarea(tarea)) {
         this.mostrarMensaje('No tienes permisos para editar esta tarea. Solo los administradores pueden editar tareas creadas por administradores.', 'warning')
         return
@@ -1073,9 +1313,11 @@ export default {
         }
         
         this.cerrarModalDetalle()
+        return true
       } catch (error) {
         console.error('Error cambiando estado:', error)
         this.mostrarMensaje('Error al cambiar el estado', 'error')
+        return false
       } finally {
         this.cambiandoEstadoTarea = false
       }
@@ -1099,9 +1341,11 @@ export default {
         }
         
         this.cerrarModalDetalle()
+        return true
       } catch (error) {
         console.error('Error completando tarea:', error)
         this.mostrarMensaje('Error al completar la tarea', 'error')
+        return false
       } finally {
         this.cambiandoEstadoTarea = false
       }

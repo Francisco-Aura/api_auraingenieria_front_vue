@@ -34,6 +34,12 @@
           <div v-if="sidebarCollapsed" class="tooltip">Puntos de Suministro</div>
         </router-link>
 
+        <router-link v-if="nivelAcceso === 1 && workmeterActivo" to="/dashboard/estadisticas" class="menu-item" active-class="active">
+          <i class="fas fa-chart-line menu-icon"></i>
+          <span v-if="!sidebarCollapsed" class="menu-text">Dashboard</span>
+          <div v-if="sidebarCollapsed" class="tooltip">Dashboard</div>
+        </router-link>
+
         <router-link to="/dashboard/informes" class="menu-item" active-class="active">
           <i class="fas fa-chart-bar menu-icon"></i>
           <span v-if="!sidebarCollapsed" class="menu-text">Informes</span>
@@ -147,6 +153,7 @@ import NotificacionesComponent from '@/components/CRM_Module/Tareas/Notificacion
 import { tareasApi } from '@/services/tareasApi'
 import { crearSondeoPendientes, textoPendientesMcas } from '@/services/mcasPendientes'
 import { planificadorDisponible } from '@/config/entornos'
+import { WORKMETER_ACTIVO } from '@/config/workmeter'
 
 export default {
   name: 'Dashboard-Component',
@@ -166,12 +173,14 @@ export default {
         '/dashboard/informes': 'Informes',
         '/dashboard/administracion': 'Administración',
         '/dashboard/tareas': 'Gestión de Tareas',
+        '/dashboard/estadisticas': 'Dashboard',
         '/dashboard/mcas': 'Configuración MCAS',
         '/dashboard/mcas-propuestas': 'Comisiones MCAS',
         '/dashboard/planificador': 'Planificador',
         '/dashboard/registro-horario': 'Registro horario'
       },
       moduloTareasActivo: false,
+      workmeterActivo: WORKMETER_ACTIVO,
       // Recuento de comisiones MCAS pendientes (solo administradores): { porValidar, porRevisar, enCorreccion, total }
       pendientesMcas: null,
       // En PRO el Planificador no se enseña (ver src/config/entornos.js)

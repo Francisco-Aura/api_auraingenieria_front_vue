@@ -60,6 +60,16 @@
               </div>
             </div>
 
+            <div class="campo-detalle" v-if="workmeterActivo && cupsTrabajados.length">
+              <label>CUPS trabajados</label>
+              <ul class="cups-trabajados">
+                <li v-for="c in cupsTrabajados" :key="c.id">
+                  <span class="cups-value">{{ c.cups }}</span>
+                  <span class="cups-trabajado-meta">{{ c.usuarioNombre }} · {{ fechaCups(c.fecha) }}</span>
+                </li>
+              </ul>
+            </div>
+
             <div class="campo-detalle">
               <label>Asignado a</label>
               <div class="usuario-info">
@@ -168,13 +178,13 @@
               <!-- Actions Row: Status Badge, Change Status Selector, Buttons -->
               <div class="acciones-row-horizontal">
                 <!-- Estado Actual -->
-                <div class="estado-badge-compact" :style="{ backgroundColor: tarea.estadoColor, color: colorTextoSobre(tarea.estadoColor) }">
+                <div v-if="cambioEstado" class="estado-badge-compact" :style="{ backgroundColor: tarea.estadoColor, color: colorTextoSobre(tarea.estadoColor) }">
                   <i :class="getEstadoIcon(tarea.estadoId)"></i>
                   {{ formatearEstadoNombre(tarea.estadoNombre) }}
                 </div>
 
                 <!-- Selector de cambio de estado -->
-                <div class="estado-selector-container task-action-control">
+                <div v-if="cambioEstado && !tarea.tareaProyectoId" class="estado-selector-container task-action-control">
                   <i class="fas fa-exchange-alt icon-cambiar-estado"></i>
                   <select 
                     v-model="estadoSeleccionado" 
@@ -190,7 +200,7 @@
                 </div>
 
                 <!-- Botones de Acciones -->
-                <button v-if="!tarea.estadoFinal" class="btn-action-compact task-action-control btn-completar-compact" @click="mostrarConfirmacionCompletacion = true" title="Marcar tarea como completada">
+                <button v-if="cambioEstado && !tarea.estadoFinal && !tarea.tareaProyectoId && tarea.tipoSubcategoria !== 'GENERAL'" class="btn-action-compact task-action-control btn-completar-compact" @click="mostrarConfirmacionCompletacion = true" title="Marcar tarea como completada">
                   <i class="fas fa-check-circle"></i>
                   <span>Completar</span>
                 </button>
@@ -201,7 +211,7 @@
               </div>
 
                <!-- Motivo Cambio Estado (si se selecciona un nuevo estado) -->
-              <div v-if="estadoSeleccionado && estadoSeleccionado !== tarea.estadoId" class="motivo-cambio-container estado-cambio-panel">
+              <div v-if="cambioEstado && estadoSeleccionado && estadoSeleccionado !== tarea.estadoId" class="motivo-cambio-container estado-cambio-panel">
                   <div class="estado-cambio-summary">
                     <span class="estado-cambio-label">Nuevo estado</span>
                     <strong>{{ formatearEstadoNombre(estadoSeleccionadoInfo?.nombre) }}</strong>
@@ -388,8 +398,9 @@
                       </span>
                     </div>
                     <div class="comentario-actions">
-                      <button 
-                        class="btn-fijar-comentario" 
+                      <button
+                        v-if="puedeGestionarComentario(comentario)"
+                        class="btn-fijar-comentario"
                         @click="toggleFijadoComentario(comentario)"
                         :title="comentario.fijado ? 'Desfijar comentario' : 'Fijar comentario'"
                       >
@@ -447,7 +458,7 @@
                         <span class="adjunto-nombre" @click="descargarAdjunto(adjunto)">
                           <i class="fas fa-file-download"></i> {{ adjunto.nombreArchivo }}
                         </span>
-                        <div class="adjunto-actions">
+                        <div v-if="puedeGestionarComentario(comentario)" class="adjunto-actions">
                           <button 
                             class="btn-actualizar-adjunto" 
                             @click="iniciarActualizacionAdjunto(adjunto)"
@@ -511,6 +522,7 @@ import { nombreEstado, textoPrioridad } from '@/utils/tareas'
 import { colorTextoSobre } from '@/utils/colores'
 import TareaAuditoriaModal from './TareaAuditoriaModal.vue'
 import tareasApi from '@/services/tareasApi'
+import { WORKMETER_ACTIVO } from '@/config/workmeter'
 
 export default {
   name: 'TareaDetalleModal',
@@ -531,6 +543,12 @@ export default {
       type: Array,
       default: () => []
     },
+    // Si la pantalla que lo abre ya cambia el estado y completa por su cuenta (la tabla de tareas), el ojo no lo repite:
+    // el estado se ve en la cabecera y aquí solo quedan comentarios, adjuntos, CUPS y auditoría.
+    cambioEstado: {
+      type: Boolean,
+      default: true
+    },
     // El padre lo activa mientras guarda el cambio de estado: evita repetirlo con un doble clic
     guardando: {
       type: Boolean,
@@ -539,6 +557,8 @@ export default {
   },
   data() {
     return {
+      workmeterActivo: WORKMETER_ACTIVO,
+      cupsTrabajados: [],
       descripcionExpandida: false,
       estadoSeleccionado: null,
       comentarioCambioEstado: '',
@@ -573,10 +593,10 @@ export default {
     }
   },
   computed: {
-    // Más de ~3 líneas: se recorta y se ofrece «Ver más» (así no quita sitio a los comentarios)
+    // Más de ~6 líneas: se recorta y se ofrece «Ver más» (así no quita sitio a los comentarios)
     descripcionLarga() {
       const texto = (this.tarea && this.tarea.descripcion) || ''
-      return texto.length > 220 || texto.split('\n').length > 3
+      return texto.length > 480 || texto.split('\n').length > 6
     },
     // Usuario actual logueado
     usuarioActual() {
@@ -594,7 +614,9 @@ export default {
      */
     puedeEditarTarea() {
       if (!this.tarea) return false
-      
+      // Una completada no se edita (ni un administrador): para cambiarla se reabre
+      if (this.tarea.estadoFinal) return false
+
       // Si el usuario actual es admin, puede editar cualquier tarea
       if (this.esAdmin) return true
       
@@ -648,6 +670,7 @@ export default {
           this.$nextTick(() => {
             this.cargarComentarios()
             this.cargarAdjuntosDirectos()
+            this.cargarCupsTrabajados()
             this.recalcularAdjuntosVisiblesColapsado()
           })
         }
@@ -667,6 +690,7 @@ export default {
             this.$nextTick(() => {
               this.cargarComentarios()
               this.cargarAdjuntosDirectos()
+            this.cargarCupsTrabajados()
               this.recalcularAdjuntosVisiblesColapsado()
             })
           }
@@ -687,6 +711,7 @@ export default {
     if (this.value && this.tarea && this.tarea.id) {
       this.cargarComentarios()
       this.cargarAdjuntosDirectos()
+            this.cargarCupsTrabajados()
     }
 
     this.onResizeAdjuntos = () => {
@@ -934,6 +959,23 @@ export default {
       } else {
         this.mencionDropdown.visible = false
       }
+    },
+
+    async cargarCupsTrabajados() {
+      this.cupsTrabajados = []
+      if (!WORKMETER_ACTIVO || !this.tarea || !this.tarea.id) return
+      try {
+        const data = await tareasApi.obtenerCupsTrabajados(this.tarea.id)
+        this.cupsTrabajados = Array.isArray(data) ? data : []
+      } catch (e) {
+        this.cupsTrabajados = []
+      }
+    },
+
+    // «2026-11-30» → «30/11/2026»
+    fechaCups(fecha) {
+      const [a, m, d] = String(fecha || '').split('-')
+      return d && m && a ? `${d}/${m}/${a}` : ''
     },
 
     async cargarAdjuntosDirectos() {
@@ -1303,6 +1345,11 @@ export default {
     puedeEditarComentario(comentario) {
       const usuario = JSON.parse(localStorage.getItem('usuario') || '{}')
       return comentario.usuarioId === usuario.id
+    },
+
+    /** Fijar y cambiar los archivos de un comentario: su autor o un administrador (el backend lo exige igual). */
+    puedeGestionarComentario(comentario) {
+      return this.puedeEditarComentario(comentario) || this.puedeEliminarComentario()
     },
 
     puedeEliminarComentario() {

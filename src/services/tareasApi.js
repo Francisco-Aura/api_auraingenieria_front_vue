@@ -139,7 +139,64 @@ export const tareasApi = {
 
   // Workmeter: tiempo trabajado por un usuario entre dos fechas (YYYY-MM-DD). Los de otro usuario, solo nivel 1.
   async resumenTiempo(usuarioId, desde, hasta) {
-    const response = await axios.get('/tareas/tiempo/resumen', { params: { usuarioId, desde, hasta } })
+    const params = usuarioId === 'todos' ? { todos: true, desde, hasta } : { usuarioId, desde, hasta }
+    const response = await axios.get('/tareas/tiempo/resumen', { params })
+    return response.data
+  },
+
+  // Workmeter: datos de las gráficas de un trabajador (categorías, vencidas, franjas) y rentabilidad por cliente (nivel 1).
+  async analisisTiempo(usuarioId, desde, hasta) {
+    const params = usuarioId === 'todos' ? { todos: true, desde, hasta } : { usuarioId, desde, hasta }
+    const response = await axios.get('/tareas/tiempo/analisis', { params })
+    return response.data
+  },
+
+  async rentabilidadTrabajadores(desde, hasta) {
+    const response = await axios.get('/tareas/tiempo/rentabilidad-trabajadores', { params: { desde, hasta } })
+    return response.data
+  },
+
+  // Workmeter: presupuesto anual de horas por cliente y cuota laborable de cada trabajador (nivel 1).
+  async presupuestoTiempo(anio) {
+    const response = await axios.get('/tareas/tiempo/presupuesto', { params: { anio } })
+    return response.data
+  },
+
+  // Workmeter: ajuste manual del tiempo de un día (solo nivel 1). Cada llamada devuelve el día ya actualizado.
+  // Nada borra tiempo medido: solo se puede quitar lo añadido a mano.
+  async diaAjustesTiempo(usuarioId, fecha) {
+    const response = await axios.get('/tareas/tiempo/ajustes/dia', { params: { usuarioId, fecha } })
+    return response.data
+  },
+
+  async pasarTiempoEntreTareas(datos) {
+    const response = await axios.post('/tareas/tiempo/ajustes/redistribuir', datos)
+    return response.data
+  },
+
+  async anadirTiempoATarea(datos) {
+    const response = await axios.post('/tareas/tiempo/ajustes/anadir', datos)
+    return response.data
+  },
+
+  async quitarTiempoAnadido(tramoId) {
+    const response = await axios.delete(`/tareas/tiempo/ajustes/anadidos/${tramoId}`)
+    return response.data
+  },
+
+  // Workmeter: coste por hora de cada trabajador, con histórico (solo nivel 1). Cada llamada devuelve la lista ya actualizada.
+  async costesTrabajadores() {
+    const response = await axios.get('/tareas/tiempo/costes')
+    return response.data
+  },
+
+  async guardarCosteTrabajador(datos) {
+    const response = await axios.post('/tareas/tiempo/costes', datos)
+    return response.data
+  },
+
+  async eliminarCosteTrabajador(id) {
+    const response = await axios.delete(`/tareas/tiempo/costes/${id}`)
     return response.data
   },
 

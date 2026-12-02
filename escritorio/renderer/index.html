@@ -8,33 +8,68 @@
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <div class="widget" id="widget">
+  <div class="widget minimo" id="widget">
 
-    <!-- Vista mínima (rectángulo): tarea, tiempo y un botón. Se arrastra desde cualquier parte libre. -->
+    <!-- Píldora: tarea, tiempo y un botón. Se arrastra desde cualquier parte libre. Todo lo demás se abre en un panel encima. -->
     <div class="mini" id="mini">
       <div class="mini-fila">
         <span class="punto" id="mini-punto"></span>
         <button class="mini-info" id="mini-info" title="Cambiar de tarea" aria-label="Cambiar de tarea" aria-expanded="false">
           <span class="mini-titulo" id="mini-titulo">Sin tareas pendientes</span>
           <span id="mini-prio" hidden></span>
+          <span class="chip-atencion" id="mini-atencion" hidden>Sin tarea</span>
+          <span class="chip-offline" id="mini-offline" hidden></span>
           <span class="mini-flecha" aria-hidden="true">▾</span>
         </button>
-        <button class="icono" id="mini-expandir" title="Vista completa" aria-label="Vista completa">⤢</button>
-      </div>
+        <button class="icono" id="mini-llamada" title="Llamada: pausa la tarea y cuenta la llamada" aria-label="Llamada">☎</button>
+        <span class="mini-sep" aria-hidden="true"></span>
+        <button class="icono icono-anclar" id="mini-anclar" aria-pressed="true" title="Anclado a la esquina inferior derecha" aria-label="Anclar o soltar el widget"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg></button>      </div>
       <div class="mini-fila">
         <span class="mini-crono" id="mini-crono">00:00:00</span>
+        <button class="mini-fin" id="mini-fin" title="Finalizar tarea" aria-label="Finalizar tarea" hidden>✓</button>
         <button class="mini-play" id="mini-play" title="Reanudar" aria-label="Reanudar">▶ Reanudar</button>
       </div>
+      <div class="mini-fila mini-confirmar" id="mini-confirmar" hidden>
+        <span class="mini-pregunta">¿Finalizar la tarea?</span>
+        <button class="mini-cancelar" id="mini-cancelar">Cancelar</button>
+        <button class="mini-si" id="mini-si">Finalizar</button>
+      </div>
     </div>
-    <ul class="mini-lista" id="mini-lista" hidden></ul>
+    <div class="mini-lista" id="mini-lista" hidden>
+      <div class="ml-buscar">
+        <input class="ml-filtro" id="ml-filtro" type="search" autocomplete="off" spellcheck="false"
+          placeholder="Buscar tarea…" aria-label="Buscar tarea por nombre">
+      </div>
+      <div class="ml-filtros" id="ml-filtros" hidden>
+        <button class="ml-categoria" id="ml-categoria" type="button" aria-haspopup="listbox" aria-expanded="false"
+          title="Filtrar por categoría o subcategoría" hidden>
+          <span class="ml-categoria-texto" id="ml-categoria-texto">Todas</span><span class="ml-categoria-flecha" aria-hidden="true">▾</span>
+        </button>
+        <button class="ml-categoria" id="ml-cliente" type="button" aria-haspopup="listbox" aria-expanded="false"
+          title="Filtrar por cliente" hidden>
+          <span class="ml-categoria-texto" id="ml-cliente-texto">Todos los clientes</span><span class="ml-categoria-flecha" aria-hidden="true">▾</span>
+        </button>
+      </div>
+      <div class="ml-menu" id="ml-menu" hidden>
+        <input class="ml-menu-buscar" id="ml-menu-buscar" type="search" autocomplete="off" spellcheck="false"
+          placeholder="Escribe para filtrar…" aria-label="Filtrar las opciones">
+        <div class="ml-menu-lista" id="ml-menu-lista" role="listbox"></div>
+      </div>
+      <ul class="ml-filas" id="ml-filas"></ul>
+      <div class="ml-pie">
+        <button class="secundario ml-cups" id="ml-cups" type="button" title="Anotar los CUPS que has mirado" hidden>CUPS</button>
+        <button class="secundario ml-registrar" id="ml-registrar" type="button" title="Anotar una llamada que ya ha pasado">Registrar llamada</button>
+        <button class="icono" id="ml-refrescar" type="button" title="Actualizar tareas" aria-label="Actualizar tareas">↻</button>
+        <button class="icono" id="ml-ajustes" type="button" title="Ajustes" aria-label="Ajustes">⚙</button>
+      </div>
+    </div>
 
     <!-- Cabecera: se arrastra desde aquí -->
     <header class="cabecera">
       <span class="marca"><img class="logo" src="../assets/icon.png" alt="">Workmeter<span class="punto" id="punto"></span></span>
       <span class="usuario" id="usuario"></span>
-      <button class="icono" id="btn-minimo" title="Vista mínima" aria-label="Vista mínima">⤡</button>
+      <button class="icono icono-anclar" id="btn-anclar" aria-pressed="true" title="Anclado a la esquina inferior derecha" aria-label="Anclar o soltar el widget"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg></button>
       <button class="icono" id="btn-ajustes" title="Ajustes" aria-label="Ajustes">⚙</button>
-      <button class="icono" id="btn-ocultar" title="Ocultar (sigue en la bandeja)" aria-label="Ocultar">–</button>
     </header>
 
     <!-- Aviso de errores -->
@@ -59,16 +94,97 @@
         </div>
         <div class="cronometro" id="cronometro">00:00:00</div>
         <div class="actual-botones" id="actual-botones" hidden>
+          <button class="primario" id="btn-reanudar" hidden>Reanudar</button>
           <button class="secundario" id="btn-pausar">Pausar</button>
+          <button class="secundario" id="btn-cups" title="Anotar los CUPS que has mirado" hidden>CUPS</button>
           <button class="secundario peligro" id="btn-finalizar">Finalizar</button>
         </div>
       </div>
 
-      <div class="lista-cabecera">
+      <div class="fila fila-llamada" id="fila-llamada">
+        <button class="secundario" id="btn-registrar-llamada" title="Anotar una llamada que ya ha pasado">Registrar llamada</button>
+      </div>
+
+      <!-- Mientras dura una llamada -->
+      <div class="panel-llamada" id="panel-llamada" hidden>
+        <button class="primario" id="btn-colgar">Colgar</button>
+      </div>
+
+      <div class="lista-cabecera" id="lista-cabecera">
         <input id="filtro" type="search" placeholder="Buscar tarea…" aria-label="Buscar tarea">
         <button class="icono" id="btn-refrescar" title="Actualizar" aria-label="Actualizar">↻</button>
       </div>
       <ul class="lista" id="lista"></ul>
+    </section>
+
+    <!-- Al volver de una inactividad -->
+    <section class="vista" id="vista-inactividad" hidden>
+      <p class="inact-titulo">Has estado <span id="inact-tiempo"></span> sin actividad</p>
+      <p class="inact-pregunta">¿Qué estabas haciendo?</p>
+      <div class="inact-opciones" id="inact-opciones">
+        <button class="primario" id="inact-trabajando">Trabajando</button>
+        <button class="secundario" id="inact-personal">Personal</button>
+      </div>
+      <div class="inact-opciones" id="inact-trabajo" hidden>
+        <button class="primario" id="inact-misma">En la tarea actual</button>
+        <button class="secundario" id="inact-otra">En otra tarea</button>
+        <button class="secundario" id="inact-nueva-btn">En una llamada</button>
+        <button class="secundario" id="inact-atras-trabajo">Atrás</button>
+      </div>
+      <form id="inact-form-llamada" hidden>
+        <label id="inact-tarea-etiqueta">Tarea
+          <select id="inact-tarea"></select>
+        </label>
+        <div class="fila">
+          <button class="primario" type="submit">Aceptar</button>
+          <button class="secundario" type="button" id="inact-atras">Atrás</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Último paso de una llamada: de qué cliente era -->
+    <section class="vista" id="vista-cliente" hidden>
+      <p class="cups-titulo">¿De qué cliente era la llamada?</p>
+      <input id="cli-buscar" type="search" placeholder="Buscar cliente…" autocomplete="off" aria-label="Buscar cliente">
+      <ul class="llamada-resultados" id="cli-resultados" hidden></ul>
+      <div class="fila">
+        <button class="primario" type="button" id="cli-aceptar">Aceptar</button>
+        <button class="secundario" type="button" id="cli-sin">Sin cliente</button>
+      </div>
+    </section>
+
+    <!-- Una llamada que ya ha pasado -->
+    <section class="vista" id="vista-registro" hidden>
+      <p class="cups-titulo">Registrar una llamada</p>
+      <div class="fila llamada-horas">
+        <label>Inicio
+          <input type="time" id="reg-inicio" aria-label="Hora a la que empezó la llamada">
+        </label>
+        <label>Fin
+          <input type="time" id="reg-fin" aria-label="Hora a la que acabó la llamada">
+        </label>
+      </div>
+      <input id="reg-buscar" type="search" placeholder="Buscar cliente…" autocomplete="off" aria-label="Buscar cliente">
+      <ul class="llamada-resultados" id="reg-resultados" hidden></ul>
+      <div class="fila">
+        <button class="primario" type="button" id="reg-guardar" disabled>Registrar</button>
+        <button class="secundario" type="button" id="reg-cancelar">Cancelar</button>
+      </div>
+    </section>
+
+    <!-- CUPS que se han mirado trabajando en la tarea en curso -->
+    <section class="vista" id="vista-cups" hidden>
+      <p class="cups-titulo" id="cups-titulo"></p>
+      <input id="cups-buscar" type="search" placeholder="Buscar CUPS o dirección…" autocomplete="off" aria-label="Buscar CUPS o dirección">
+      <ul class="cups-lista" id="cups-lista"></ul>
+      <div class="fila cups-seleccion">
+        <button class="secundario" type="button" id="cups-todos">Marcar todos</button>
+        <button class="secundario" type="button" id="cups-ninguno">Ninguno</button>
+      </div>
+      <div class="fila cups-pie">
+        <button class="primario" type="button" id="cups-guardar">Anotar</button>
+        <button class="secundario" type="button" id="cups-cancelar">Cancelar</button>
+      </div>
     </section>
 
     <!-- Ajustes -->

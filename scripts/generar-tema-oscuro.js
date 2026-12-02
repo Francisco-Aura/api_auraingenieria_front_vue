@@ -166,9 +166,10 @@ const BG_PROP = /^background(-color|-image)?$/
 const BORDER_PROP = /^(border(-top|-right|-bottom|-left)?(-color)?|outline(-color)?)$/
 const TEXT_PROP = /^(color|fill|stroke|caret-color|text-decoration-color)$/
 // Variables oscuras que algunas reglas usan como COLOR DE TEXTO: en modo oscuro el texto es el del tema
-const DARK_TEXT_VAR = /var\(--(color-text-dark|secondary-color)\)/g
+// (con o sin valor de reserva: `var(--color-text-dark, #2c3e50)` también es un texto oscuro)
+const DARK_TEXT_VAR = /var\(--(color-text-dark|secondary-color)(?:\s*,[^)]*)?\)/g
 // Variables que son un color vivo u oscuro (el texto de esa regla se pensó para ese fondo)
-const COLORED_VAR = /var\(--(primary(?!-light)|color-brand|color-orange|success|danger|warning|info|accent|secondary-color|color-danger|color-success|color-text-dark|color-action)/
+const COLORED_VAR = /var\(--(primary(?!-light)|brand|color-brand|color-orange|success|danger|warning|info|accent|secondary-color|color-danger|color-success|color-text-dark|color-action)/
 
 function darkDeclarations(decls) {
   const out = []

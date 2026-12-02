@@ -1,7 +1,7 @@
 /* Fondo de página gris azulado con paneles blancos, igual que los módulos de la intranet */
 .layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
   min-height: 100svh;
@@ -21,6 +21,23 @@
   background: var(--bg);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
+}
+
+/* Estrecho: la lista de proyectos pasa encima del contenido en vez de comerle media pantalla */
+@media (max-width: 760px) {
+  .layout:not(.focus) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  html.embedded .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .content {
+    padding: 16px;
+  }
 }
 
 /* Alta de proyecto y presupuestador: sin barra lateral, el contenido ocupa todo el ancho */
@@ -43,6 +60,11 @@ html.embedded .content {
 
 html.embedded .sidebar {
   border-right: 1px solid var(--border);
+}
+
+.proyecto-buscador {
+  width: 100%;
+  margin: 0 0 14px;
 }
 
 .proyecto-lista {
@@ -281,6 +303,19 @@ th {
 
 .seccion-pestanas button:hover {
   color: var(--text-h);
+}
+
+/* Estrecho: pestañas más compactas y, si aun así no caben, se desplazan en vez de ensanchar la página */
+@media (max-width: 600px) {
+  .seccion-pestanas {
+    overflow-x: auto;
+  }
+
+  .seccion-pestanas button {
+    flex: none;
+    padding: 9px 10px;
+    white-space: nowrap;
+  }
 }
 
 /* Secciones secundarias (Actividad y Documentos): juntas a la derecha y con menos peso visual */
@@ -546,9 +581,15 @@ button:disabled {
 /* Documentos del proyecto */
 .documentos {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+@media (max-width: 760px) {
+  .documentos {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .documento-lista {
@@ -621,3 +662,6 @@ button:disabled {
   text-underline-offset: 3px;
 }
 
+
+/* Modo oscuro, contraste AA: el proyecto activo usa menos amarillo (con 0,22 el texto naranja y gris no llega a 4,5:1) */
+html.tema-oscuro .proyecto-lista li.active { background: rgba(var(--brand-rgb), 0.14); }

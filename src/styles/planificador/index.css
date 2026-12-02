@@ -47,6 +47,7 @@ html.tema-oscuro {
   --muted: var(--color-text-secondary, #a7b4c1);
   --muted-light: var(--color-text-muted, #8b98a6);
   --accent-text: var(--color-brand-yellow-hex, #fcd700);
+  --danger: var(--color-danger, #f0616d);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.35);
   --focus-ring: 0 0 0 3px rgba(var(--brand-rgb), 0.35);
 }
