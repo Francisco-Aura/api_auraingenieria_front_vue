@@ -4,6 +4,12 @@
     <p v-else-if="cargando && !datos" class="ph-vacio"><i class="fas fa-spinner fa-spin"></i> Cargando…</p>
 
     <template v-else-if="datos">
+      <p v-if="segundosSinCoste" class="ph-aviso" role="status">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+        <span>Hay {{ horasDeSegundos(segundosSinCoste) }} trabajadas sin coste por hora: el coste sale más bajo de lo real.</span>
+        <router-link :to="{ path: '/dashboard/administracion', query: { vista: 'coste-hora' } }">Poner costes</router-link>
+      </p>
+
       <div v-if="datos.clientes.length" class="ph-totales">
         <div class="ph-total"><span>Tarifa del año</span><strong>{{ euros(total.tarifa) }}</strong></div>
         <div class="ph-total"><span>Coste hasta hoy</span><strong>{{ euros(total.coste) }}</strong></div>
@@ -12,11 +18,29 @@
           <span>Resultado previsto</span>
           <strong :class="total.resultado < 0 ? 'ph-neg' : 'ph-pos'">{{ resultado(total.resultado) }}</strong>
         </div>
+        <!-- Lo trabajado a quien no paga tarifa no entra en el resultado: va aparte, para que no pase desapercibido -->
+        <button v-if="sinTarifa.filas" type="button" class="ph-total ph-total--aviso" @click="elegirEstado('SIN_PRESUPUESTO')">
+          <span>Coste sin tarifa</span>
+          <strong>{{ euros(sinTarifa.coste) }}</strong>
+          <small>{{ sinTarifa.filas }} {{ sinTarifa.filas === 1 ? 'fila' : 'filas' }}, fuera del resultado · Ver</small>
+        </button>
       </div>
 
-      <section class="ph-bloque">
-        <h3>Clientes</h3>
+      <section ref="clientes" class="ph-bloque">
+        <div class="ph-cabecera">
+          <h3>Clientes · {{ datos.anio }}</h3>
+          <template v-if="datos.clientes.length">
+            <div class="ph-filtros" role="group" aria-label="Estado">
+              <button v-for="f in filtros" :key="f.estado" type="button" class="ph-filtro"
+                :class="{ 'ph-filtro--activo': estado === f.estado }" :aria-pressed="estado === f.estado" @click="elegirEstado(f.estado)">
+                {{ f.nombre }} <strong>{{ f.cuantos }}</strong>
+              </button>
+            </div>
+            <input v-model="busqueda" type="search" class="ph-buscar" placeholder="Buscar cliente..." aria-label="Buscar cliente">
+          </template>
+        </div>
         <p v-if="!datos.clientes.length" class="ph-vacio">Sin servicios ni horas de clientes este año.</p>
+        <p v-else-if="!filtrados.length" class="ph-vacio">Ningún cliente coincide.</p>
         <div v-else class="ph-scroll">
           <table class="ph-tabla">
             <thead>
@@ -37,7 +61,7 @@
                     <span :title="c.nombre"><i class="fas ph-flecha" :class="abierta === clave(c) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>{{ c.nombre }}</span>
                   </td>
                   <td>{{ c.grupo }}</td>
-                  <td class="ph-num">{{ euros(c.presupuestoAnual) }}</td>
+                  <td class="ph-num">{{ c.estado === 'SIN_PRESUPUESTO' && !c.presupuestoAnual ? '—' : euros(c.presupuestoAnual) }}</td>
                   <td class="ph-num">{{ euros(c.consumido) }}</td>
                   <td class="ph-num">{{ c.proyeccion === null ? '—' : euros(c.proyeccion) }}</td>
                   <td class="ph-num" :class="resultadoCliente(c) !== null && resultadoCliente(c) < 0 ? 'ph-neg' : 'ph-pos'">
@@ -54,55 +78,15 @@
                   </td>
                 </tr>
               </template>
-              <tr v-if="clientesOcultos" class="ph-otros">
-                <td colspan="2">Otros {{ clientesOcultos }} clientes</td>
-                <td class="ph-num">{{ euros(otros.tarifa) }}</td>
-                <td class="ph-num">{{ euros(otros.coste) }}</td>
-                <td class="ph-num">{{ euros(otros.prevision) }}</td>
-                <td class="ph-num">—</td>
-                <td></td>
-              </tr>
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section class="ph-bloque">
-        <h3>Trabajadores</h3>
-        <p v-if="!datos.trabajadores.length" class="ph-vacio">Sin horas cronometradas este año.</p>
-        <div v-else class="ph-scroll">
-          <table class="ph-tabla">
-            <thead>
-              <tr>
-                <th>Trabajador</th>
-                <th class="ph-num">Horas</th>
-                <th class="ph-num">Cuota hasta hoy</th>
-                <th class="ph-num">Hecho</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              <template v-for="t in datos.trabajadores" :key="'t' + t.usuarioId">
-                <tr class="ph-fila" :class="{ 'ph-fila--abierta': abierta === 't' + t.usuarioId }" @click="alternar('t' + t.usuarioId)">
-                  <td class="ph-nombre">
-                    <span :title="t.nombre"><i class="fas ph-flecha" :class="abierta === 't' + t.usuarioId ? 'fa-chevron-down' : 'fa-chevron-right'"></i>{{ t.nombre }}</span>
-                  </td>
-                  <td class="ph-num">{{ horasDeSegundos(t.segundosAnio) }}</td>
-                  <td class="ph-num">{{ horas(t.capacidadHastaHoy) }}</td>
-                  <td class="ph-num">{{ porcentaje(t.porcentaje) }}</td>
-                  <td><span class="ph-estado" :class="'ph-estado--' + t.estado">{{ etiqueta(t.estado) }}</span></td>
-                </tr>
-                <tr v-if="abierta === 't' + t.usuarioId" class="ph-detalle">
-                  <td colspan="5">
-                    <span>Proyección del año <strong>{{ horas(t.proyeccionHoras) }} de {{ horas(t.capacidadAnio) }}</strong></span>
-                    <span>Media al día <strong>{{ horas(t.horasDiaMedia) }} de {{ horas(t.jornadaDia) }}</strong></span>
-                    <span>Esta semana <strong>{{ horasDeSegundos(t.segundosSemana) }} de {{ horas(t.jornadaSemana) }}</strong></span>
-                    <span>Semana <strong>{{ etiqueta(t.estadoSemana) }}</strong></span>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
+        <div v-if="filtrados.length" class="ph-pie">
+          <span>
+            {{ clientesVisibles.length }} de {{ filtrados.length }}
+            <template v-if="filtrando"> · Coste de lo filtrado: <strong>{{ euros(costeFiltrado) }}</strong></template>
+          </span>
+          <button v-if="clientesOcultos" type="button" class="ph-mas" @click="mostrarMas">Mostrar {{ siguientes }} más</button>
         </div>
       </section>
     </template>
@@ -112,29 +96,53 @@
 <script>
 import { tareasApi } from '@/services/tareasApi'
 
-const MAX_FILAS = 10
-const ETIQUETAS = { OK: 'En ritmo', AJUSTADO: 'Justo', EXCEDE: 'Se pasa', SIN_PRESUPUESTO: 'Sin tarifa' }
+const FILAS_INICIALES = 10
+const FILAS_MAS = 20
+// Primero lo que pide atención; dentro de «sin tarifa», lo que más cuesta
+const ORDEN_ESTADOS = { EXCEDE: 0, AJUSTADO: 1, SIN_PRESUPUESTO: 2, OK: 3 }
+const sinTildes = (texto) => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const ETIQUETAS_CLIENTE = { OK: 'Rentable', AJUSTADO: 'Poco margen', EXCEDE: 'A pérdidas', SIN_PRESUPUESTO: 'Sin tarifa' }
 
 export default {
   name: 'PresupuestoHoras',
   data() {
-    return { datos: null, cargando: false, error: '', abierta: '' }
+    return { datos: null, cargando: false, error: '', abierta: '', estado: '', busqueda: '', visibles: FILAS_INICIALES }
   },
   computed: {
+    // Horas de clientes de alguien que ese día no tenía coste asignado
+    segundosSinCoste() {
+      return (this.datos ? this.datos.clientes : []).reduce((a, c) => a + (c.segundosSinCoste || 0), 0)
+    },
+    ordenados() {
+      return [...(this.datos ? this.datos.clientes : [])].sort((a, b) => ORDEN_ESTADOS[a.estado] - ORDEN_ESTADOS[b.estado]
+        || (a.estado === 'SIN_PRESUPUESTO' ? (b.consumido || 0) - (a.consumido || 0) : 0))
+    },
+    filtros() {
+      const estados = [['', 'Todos'], ...Object.keys(ORDEN_ESTADOS).map(e => [e, ETIQUETAS_CLIENTE[e]])]
+      return estados.map(([estado, nombre]) => ({ estado, nombre, cuantos: this.ordenados.filter(c => !estado || c.estado === estado).length }))
+    },
+    filtrados() {
+      const palabras = sinTildes(this.busqueda).split(/\s+/).filter(Boolean)
+      return this.ordenados.filter(c => (!this.estado || c.estado === this.estado) && palabras.every(p => sinTildes(c.nombre).includes(p)))
+    },
+    filtrando() {
+      return !!(this.estado || this.busqueda.trim())
+    },
+    costeFiltrado() {
+      return this.filtrados.reduce((a, c) => a + (c.consumido || 0), 0)
+    },
     clientesVisibles() {
-      return this.datos.clientes.slice(0, MAX_FILAS)
+      return this.filtrados.slice(0, this.visibles)
     },
     clientesOcultos() {
-      return Math.max(0, this.datos.clientes.length - MAX_FILAS)
+      return Math.max(0, this.filtrados.length - this.visibles)
     },
-    otros() {
-      const resto = this.datos.clientes.slice(MAX_FILAS)
-      return {
-        tarifa: resto.reduce((a, c) => a + (c.presupuestoAnual || 0), 0),
-        coste: resto.reduce((a, c) => a + (c.consumido || 0), 0),
-        prevision: resto.reduce((a, c) => a + (c.proyeccion || 0), 0)
-      }
+    siguientes() {
+      return Math.min(FILAS_MAS, this.clientesOcultos)
+    },
+    sinTarifa() {
+      const filas = this.ordenados.filter(c => c.estado === 'SIN_PRESUPUESTO')
+      return { filas: filas.length, coste: filas.reduce((a, c) => a + (c.consumido || 0), 0) }
     },
     total() {
       // Los proyectos (sin cliente de la intranet) no tienen tarifa anual sino un contrato: no se mezclan con las tarifas del año
@@ -145,12 +153,28 @@ export default {
       return { tarifa, coste, prevision, resultado: tarifa - prevision }
     }
   },
+  watch: {
+    // Al buscar o cambiar de estado se empieza otra vez por arriba
+    estado() {
+      this.visibles = FILAS_INICIALES
+    },
+    busqueda() {
+      this.visibles = FILAS_INICIALES
+    }
+  },
   mounted() {
     this.cargar()
   },
   methods: {
     clave(c) {
       return c.clienteId + '-' + c.categoriaId + '-' + c.nombre
+    },
+    elegirEstado(estado) {
+      this.estado = estado
+      if (this.$refs.clientes) this.$refs.clientes.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    },
+    mostrarMas() {
+      this.visibles += FILAS_MAS
     },
     alternar(k) {
       this.abierta = this.abierta === k ? '' : k
@@ -167,9 +191,6 @@ export default {
       } finally {
         this.cargando = false
       }
-    },
-    etiqueta(estado) {
-      return ETIQUETAS[estado] || estado
     },
     etiquetaCliente(estado) {
       return ETIQUETAS_CLIENTE[estado] || estado
@@ -197,6 +218,12 @@ export default {
 </script>
 
 <style scoped>
+.ph-aviso {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 16px; font-size: 13px;
+  color: var(--color-text); background: rgba(var(--color-brand-yellow-rgb), 0.14);
+  border: 1px solid rgba(var(--color-brand-yellow-rgb), 0.55); border-radius: var(--radius-sm);
+}
+.ph-aviso a { margin-left: auto; font-weight: 600; color: var(--color-text); text-decoration: underline; }
 .ph-vacio { color: var(--color-text-muted); text-align: center; padding: 24px 0; margin: 0; }
 .ph-error { color: var(--color-danger); padding: 12px 0; }
 
@@ -212,7 +239,26 @@ export default {
   margin-bottom: 18px; padding: 16px 18px; min-width: 0;
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
 }
-.ph-bloque h3 { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: var(--color-text); }
+.ph-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 14px; }
+.ph-bloque h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--color-text); }
+.ph-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.ph-filtro {
+  padding: 4px 13px; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; border-radius: 99px;
+  color: var(--color-text-secondary); background: transparent; border: 1px solid var(--color-border-strong);
+}
+.ph-filtro strong { margin-left: 5px; color: var(--color-text); }
+.ph-filtro--activo, .ph-filtro--activo strong { color: #1b2633; }
+.ph-filtro--activo { background: var(--color-brand-yellow); border-color: var(--color-brand-yellow); }
+.ph-buscar {
+  margin-left: auto; width: 260px; max-width: 100%; height: 34px; padding: 0 12px; font: inherit; font-size: 13px;
+  color: var(--color-text); background: transparent; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+}
+.ph-filtro:focus-visible, .ph-buscar:focus-visible, .ph-mas:focus-visible, .ph-total--aviso:focus-visible { outline: 2px solid var(--color-brand-yellow); outline-offset: 2px; }
+.ph-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 0; font-size: 12px; color: var(--color-text-secondary); border-top: 1px solid var(--color-border); }
+.ph-pie strong { color: var(--color-text); font-variant-numeric: tabular-nums; }
+.ph-mas { padding: 6px 16px; font: inherit; font-weight: 600; cursor: pointer; color: var(--color-text); background: transparent; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); }
+.ph-total--aviso { margin-left: 12px; font: inherit; text-align: left; cursor: pointer; background: rgba(var(--color-brand-yellow-rgb), 0.1); border-color: rgba(var(--color-brand-yellow-rgb), 0.6); }
+.ph-total--aviso small { font-size: 11px; color: var(--color-text-secondary); }
 .ph-scroll { overflow-x: auto; }
 .ph-tabla { width: 100%; border-collapse: collapse; }
 .ph-tabla th { padding: 8px 12px; font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap; color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-strong); }
@@ -232,7 +278,6 @@ export default {
 .ph-fila--abierta td { background: rgba(255, 200, 0, 0.1); border-bottom-color: transparent; }
 .ph-fila--abierta td:first-child, .ph-tabla .ph-detalle td { box-shadow: inset 3px 0 0 var(--color-brand-yellow); }
 .ph-tabla .ph-detalle td { padding: 11px 12px 11px 30px; white-space: normal; background: rgba(255, 200, 0, 0.1); }
-.ph-tabla .ph-otros td { color: var(--color-text-muted); font-style: italic; }
 .ph-detalle span { display: inline-block; margin-right: 28px; font-size: 12px; color: var(--color-text-secondary); }
 .ph-detalle strong { margin-left: 6px; font-size: 13px; color: var(--color-text); font-variant-numeric: tabular-nums; }
 
@@ -240,5 +285,5 @@ export default {
 .ph-estado--OK { color: var(--color-success); border-color: var(--color-success); }
 .ph-estado--AJUSTADO { color: var(--color-brand-yellow); border-color: var(--color-brand-yellow); }
 .ph-estado--EXCEDE { color: var(--color-danger); border-color: var(--color-danger); }
-.ph-estado--SIN_PRESUPUESTO { color: var(--color-text-muted); border-color: var(--color-text-muted); }
+.ph-estado--SIN_PRESUPUESTO { color: var(--color-text-secondary); border: 1px dashed var(--color-text-muted); }
 </style>

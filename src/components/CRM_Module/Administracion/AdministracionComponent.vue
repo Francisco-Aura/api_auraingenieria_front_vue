@@ -38,10 +38,10 @@
     </div>
 
     <!-- Vista principal adaptativa -->
-    <div class="main-view" :class="{ 'table-selected': tablaSeleccionada }">
+    <div class="main-view" :class="{ 'table-selected': tablaSeleccionada || verCostesHora }">
       
       <!-- Panel de selección de tablas (se oculta cuando hay tabla seleccionada) -->
-      <div v-if="!tablaSeleccionada" class="tables-selection-panel">
+      <div v-if="!tablaSeleccionada && !verCostesHora" class="tables-selection-panel">
         <div class="selection-header">
           <div class="header-content">
             <h2><i class="fas fa-database"></i> Gestión de Tablas del Sistema</h2>
@@ -102,6 +102,8 @@
               <span class="records-count">
                 <span v-if="cargandoContadores" class="skeleton-line skeleton-count-loader"></span>
                 <template v-else>{{ getRegistrosCount(tabla.nombre) }} registros</template>
+                <!-- Usuarios lleva dentro el coste por hora: aquí se ve si a alguien le falta -->
+                <template v-if="workmeterActivo && tabla.nombre === 'Usuarios' && textoCostesHora"> · {{ textoCostesHora }}</template>
               </span>
               <div class="action-indicator">
                 <!-- Mientras llegan sus datos (la tabla se abre al tenerlos) -->
@@ -115,6 +117,42 @@
             <h3>No se encontraron tablas</h3>
             <p>Intenta con un término de búsqueda diferente</p>
           </div>
+        </div>
+      </div>
+
+      <!-- Usuarios, pestaña «Coste por hora» (Workmeter) -->
+      <div v-else-if="verCostesHora" class="table-management-panel">
+        <div class="management-header">
+          <div class="table-info-header">
+            <button class="btn btn-back" @click="cerrarCostesHora" title="Volver a la selección">
+              <i class="fas fa-arrow-left"></i>
+              <span>Volver</span>
+            </button>
+            <div class="table-icon-large">
+              <i class="fas fa-users"></i>
+            </div>
+            <div class="table-details">
+              <h2>Usuarios</h2>
+              <p>{{ getDescripcionTabla('Usuarios') }}</p>
+            </div>
+          </div>
+          <div class="management-actions table-actions">
+            <button class="btn btn-refresh" @click="$refs.costesHora.cargar()" title="Actualizar datos">
+              <i class="fas fa-sync-alt"></i>
+              <span>Actualizar</span>
+            </button>
+          </div>
+        </div>
+        <div class="pestanas-usuarios" role="tablist">
+          <button type="button" role="tab" class="pestana-usuarios" aria-selected="false" @click="abrirDatosUsuarios">
+            <i class="fas fa-users"></i><span>Datos de usuario</span>
+          </button>
+          <button type="button" role="tab" class="pestana-usuarios pestana-usuarios--activa" aria-selected="true">
+            <i class="fas fa-euro-sign"></i><span>Coste por hora</span>
+          </button>
+        </div>
+        <div class="costes-hora-cuerpo">
+          <CostesTrabajadores ref="costesHora" />
         </div>
       </div>
 
@@ -149,6 +187,15 @@
               <span>Nuevo registro</span>
             </button>
           </div>
+        </div>
+
+        <div v-if="conPestanaCoste" class="pestanas-usuarios" role="tablist">
+          <button type="button" role="tab" class="pestana-usuarios pestana-usuarios--activa" aria-selected="true">
+            <i class="fas fa-users"></i><span>Datos de usuario</span>
+          </button>
+          <button type="button" role="tab" class="pestana-usuarios" aria-selected="false" @click="abrirCostesHora">
+            <i class="fas fa-euro-sign"></i><span>Coste por hora</span>
+          </button>
         </div>
 
         <p v-if="tablaSoloLectura" class="aviso-solo-lectura">
@@ -365,6 +412,9 @@ import { ordenTabla } from '@/mixins/ordenTabla';
 import { compararValores } from '@/utils/orden';
 import axios from 'axios';
 import { cargarExcelJS, descargarLibroExcel } from '@/utils/excel';
+import { WORKMETER_ACTIVO } from '@/config/workmeter';
+import { tareasApi } from '@/services/tareasApi';
+import CostesTrabajadores from './CostesTrabajadores.vue';
 
 // Contraseña de Usuarios: el servidor solo la devuelve a administradores (la guarda
 // cifrada); al editar, dejarla en blanco significa «no cambiarla».
@@ -384,11 +434,15 @@ const NOMBRES_COLUMNAS = {
 
 const DESCRIPCION_MCAS = 'Tablas de comisiones, reglas, productos, retrocesiones e interruptores de las comisiones automáticas';
 
+const DESCRIPCION_USUARIOS_CON_COSTE = 'Usuarios del sistema y su coste por hora';
+
 export default {
   name: 'AdministracionComponent',
+  components: { CostesTrabajadores },
   mixins: [ordenTabla],
   data() {
     return {
+      workmeterActivo: WORKMETER_ACTIVO,
       // campos: los de la tabla en el servidor (para el formulario cuando la tabla está vacía).
       // soloLectura: el servidor solo permite consultarlas (catálogos fijos).
       tablas: [
@@ -435,12 +489,21 @@ export default {
       errorNombre: '',
       registrosCount: {},
       cargandoContadores: false,
+      costesHora: null, // trabajadores con su coste de hoy (resumen en la tarjeta «Usuarios»)
     };
   },
   mounted() {
     this.cargarContadores();
+    this.cargarCostesHora();
   },
   computed: {
+    // Solo se avisa si a alguien le falta el coste: sin él, el presupuesto sale descuadrado
+    textoCostesHora() {
+      if (!this.costesHora || !this.costesHora.length) return '';
+      const sin = this.costesHora.filter(t => t.costeActual === null || t.costeActual === undefined).length;
+      return sin ? `${sin} sin coste` : '';
+    },
+
     // Columnas para el formulario (sin id)
     columnasFiltradas() {
       // Excluir id, categoriaIds (interno) y categorias (se muestra aparte en subcategorías)
@@ -498,6 +561,16 @@ export default {
       if (!this.globalFilter) return true;
       const filtro = this.globalFilter.toLowerCase();
       return `configuración mcas ${DESCRIPCION_MCAS}`.toLowerCase().includes(filtro);
+    },
+
+    // La tabla abierta es Usuarios y toca enseñar sus pestañas
+    conPestanaCoste() {
+      return !!this.workmeterActivo && this.tablaSeleccionada?.nombre === 'Usuarios';
+    },
+
+    // La vista va en la dirección: así se puede enlazar desde el Presupuesto y funciona «Atrás»
+    verCostesHora() {
+      return !!this.workmeterActivo && this.$route?.query?.vista === 'coste-hora';
     },
 
     tablasFiltradas() {
@@ -559,6 +632,24 @@ export default {
       this.$router.push('/dashboard/mcas');
     },
 
+    abrirCostesHora() {
+      this.$router.push({ path: '/dashboard/administracion', query: { vista: 'coste-hora' } });
+    },
+
+    // Pestaña «Datos de usuario». Entrando por un enlace al coste la tabla aún no está cargada:
+    // se pide antes de cambiar, para no pasar por la selección de tablas
+    async abrirDatosUsuarios() {
+      if (this.tablaSeleccionada?.nombre !== 'Usuarios') {
+        await this.seleccionarTabla(this.tablas.find(t => t.nombre === 'Usuarios'));
+      }
+      this.$router.replace('/dashboard/administracion');
+    },
+
+    cerrarCostesHora() {
+      this.volverASeleccion();
+      this.$router.push('/dashboard/administracion');
+    },
+
     async seleccionarTabla(tabla) {
       // Si es la misma tabla que ya estaba seleccionada (p.ej. un refresco tras
       // guardar/eliminar un registro o pulsar "Actualizar"), no reseteamos la
@@ -607,6 +698,8 @@ export default {
     },
 
     volverASeleccion() {
+      // En Usuarios se puede haber dado de alta a alguien, que aún no tiene coste
+      if (this.tablaSeleccionada?.nombre === 'Usuarios') this.cargarCostesHora();
       this.peticionTablaId = (this.peticionTablaId || 0) + 1;
       this.loading = false;
       this.tablaPendiente = null;
@@ -618,6 +711,7 @@ export default {
     },
 
     getDescripcionTabla(nombre) {
+      if (nombre === 'Usuarios' && this.workmeterActivo) return DESCRIPCION_USUARIOS_CON_COSTE;
       const descripciones = {
         "Comercializadoras": "Empresas comercializadoras de energía",
         "Gestoras": "Empresas gestoras de servicios",
@@ -644,6 +738,16 @@ export default {
       return descripciones[nombre] || "Tabla del sistema";
     },
     
+    async cargarCostesHora() {
+      if (!this.workmeterActivo) return;
+      try {
+        this.costesHora = await tareasApi.costesTrabajadores();
+      } catch (error) {
+        console.error('Error al cargar los costes por hora:', error);
+        this.costesHora = null;
+      }
+    },
+
     async cargarContadores() {
       this.cargandoContadores = true;
       try {
@@ -922,6 +1026,10 @@ export default {
     }
   },
   watch: {
+    // Al volver de editar los costes, la tarjeta cuenta lo nuevo
+    verCostesHora(abierta) {
+      if (!abierta) this.cargarCostesHora();
+    },
     recordsPerPage() {
       this.currentPage = 1;
     },

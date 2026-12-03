@@ -35,6 +35,9 @@
     modo: 'minimo',
     selectorAbierto: false,
     gruposAbiertos: {}, // clave de categoría-subcategoría de trabajo general → desplegado
+    selectorGrupo: '', // en el panel de la píldora, grupo del que se está eligiendo cliente
+    busquedaPrevia: '', // lo escrito en el buscador de tareas antes de entrar en un grupo
+    hayFiltros: false,
     inactividadPendiente: null, // tarea pausada por inactividad a la espera de saber qué se hacía
     cola: [],                // acciones hechas y aún no enviadas al servidor (sin conexión)
     sinConexion: false,
@@ -47,7 +50,7 @@
   };
 
   const MAX_FILAS_SELECTOR = 14; // las que quepan: el alto lo da la pantalla (ALTO_MAXIMO)
-  const ALTO_FILA_SELECTOR = 44;
+  const ALTO_FILA_SELECTOR = 48;
   const ALTO_BUSCADOR = 40;
   const ALTO_FILTROS = 40; // fila de desplegables (categoría y cliente)
   // Medidas del menú de filtros (iguales que en estilos.css): hueco de arriba, campo de filtro con su margen y relleno, hueco de abajo, píldora con su borde
@@ -76,6 +79,9 @@
     const m = Math.floor((s % 3600) / 60);
     return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
   }
+
+  // En la lista, sin tiempo no se escribe «0 min»: así destacan las que sí lo tienen
+  const tiempoDeLista = t => (segundosVista(t) >= 60 || estaCorriendo(t) ? formatoCorto(segundosVista(t)) : '');
 
   function mostrarAviso(texto, ms = 5000) {
     const el = $('aviso');
@@ -166,6 +172,25 @@
     return estaCorriendo(t) ? base + (Date.now() - t._recibida) / 1000 : base;
   }
 
+  // El trabajo continuo (el que no tiene fin) se sigue por meses: su contador es lo de este mes. El de las demás, lo acumulado.
+  const esContinua = t => t.tipoSubcategoria === 'GENERAL';
+  const inicioDeMes = ms => { const f = new Date(ms); return new Date(f.getFullYear(), f.getMonth(), 1).getTime(); };
+
+  // `_baseMes` es lo del mes `_mesDe`: al cambiar de mes deja de contar y lo que corre empieza desde el día 1
+  function segundosMes(t, ahora = Date.now()) {
+    const inicio = inicioDeMes(ahora);
+    const base = t._mesDe === inicio ? t._baseMes || 0 : 0;
+    return estaCorriendo(t) ? base + Math.max(0, ahora - Math.max(t._recibida, inicio)) / 1000 : base;
+  }
+
+  const segundosVista = t => (esContinua(t) ? segundosMes(t) : segundosActuales(t));
+
+  // Una tarea recién llegada del servidor, con lo que hace falta para seguir contando sin él. En una compartida, del mes solo cuenta lo propio.
+  const conTiempos = (t, ahora) => ({
+    ...t, _base: t.tiempoCronometroSegundos || 0, _recibida: ahora,
+    _baseMes: t.tiempoCronometroMesPropioSegundos ?? t.tiempoCronometroMesSegundos ?? 0, _mesDe: inicioDeMes(ahora)
+  });
+
   // ---------- Carga de datos ----------
 
   async function cargarEstados() {
@@ -210,7 +235,7 @@
     const ahora = Date.now();
     estado.tareas = (Array.isArray(r.datos) ? r.datos : [])
       .filter(t => !t.estadoFinal)
-      .map(t => ({ ...t, _base: t.tiempoCronometroSegundos || 0, _recibida: ahora }));
+      .map(t => conTiempos(t, ahora));
     estado.tareasCargadas = true;
     estado.sinConexion = false;
     guardarCopiaTareas();
@@ -413,7 +438,7 @@
     const r = await llamar('POST', '/tareas/tiempo/llamada/tarea');
     if (caido(r)) return mostrarAviso('Sin conexión: ahora no se puede asignar a una llamada');
     if (!r.ok) return mostrarAviso(mensajeError(r, 'No se pudo preparar la llamada'));
-    const tarea = { ...r.datos, _base: r.datos.tiempoCronometroSegundos || 0, _recibida: Date.now() };
+    const tarea = conTiempos(r.datos, Date.now());
     if (!estado.tareas.some(t => t.id === tarea.id)) estado.tareas.push(tarea);
     return resolverInactividad('LLAMADA', { destinoId: tarea.id });
   }
@@ -441,6 +466,8 @@
   // Detiene el cronómetro de una tarea en `hasta` (ms), sumando lo corrido hasta entonces.
   function congelar(t, hasta) {
     if (!estaCorriendo(t)) return;
+    t._baseMes = segundosMes(t, hasta);
+    t._mesDe = inicioDeMes(hasta);
     t._base = (t._base || 0) + Math.max(0, (hasta - t._recibida) / 1000);
     t._recibida = hasta;
     t.cronometroActivo = false;
@@ -476,7 +503,11 @@
       const suma = Math.min(op.segundos || 0, 12 * 3600);
       const destino = op.motivo === 'TRABAJANDO' ? op.origenId : op.motivo === 'LLAMADA' ? op.destinoId : null;
       const t = destino && estado.tareas.find(x => x.id === destino);
-      if (t) t._base = (t._base || 0) + suma;
+      if (t) {
+        t._base = (t._base || 0) + suma;
+        t._baseMes = (t._mesDe === inicioDeMes(op.t) ? t._baseMes || 0 : 0) + suma;
+        t._mesDe = inicioDeMes(op.t);
+      }
     }
   }
 
@@ -548,6 +579,15 @@
   // La píldora «reanuda» la última tarea con la que se trabajó.
   function recordarUltima(id) {
     try { localStorage.setItem('workmeter.ultima', String(id)); } catch (e) { /* sin almacenamiento: da igual */ }
+    const k = claveUsuario('usadas');
+    if (k) guardarJson(k, [id, ...tareasUsadas().filter(x => x !== id)].slice(0, 50));
+  }
+
+  // Últimas tareas arrancadas o pausadas en este equipo, la más reciente primero
+  function tareasUsadas() {
+    const k = claveUsuario('usadas');
+    const lista = k && leerJson(k);
+    return Array.isArray(lista) ? lista : [];
   }
 
   function tareaParaReanudar() {
@@ -691,8 +731,9 @@
 
   const PRIORIDADES = { 0: ['Urgente', '⚠'], 1: ['Alta', '▲'], 2: ['Media', '–'], 3: ['Baja', '▼'] };
 
-  // Chip de prioridad; con corto=true solo el icono (el texto va en el tooltip).
+  // Chip de prioridad; con corto=true solo el icono (el texto va en el tooltip). El trabajo continuo no tiene prioridad.
   function chipPrioridad(t, corto = false) {
+    if (esContinua(t)) return '';
     const n = PRIORIDADES[t.prioridad] ? t.prioridad : 2;
     const [texto, icono] = PRIORIDADES[n];
     return `<span class="prio prio-${n}" title="Prioridad ${texto.toLowerCase()}">${icono}${corto ? '' : ' ' + texto}</span>`;
@@ -712,9 +753,16 @@
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  // El trabajo continuo se ordena por el nombre con el que sale en la lista (el del tipo de trabajo, que es el de su grupo)
+  const porTrabajo = (a, b) => (a.subcategoriaNombre || a.titulo).localeCompare(b.subcategoriaNombre || b.titulo, 'es')
+    || (a.categoriaNombre || '').localeCompare(b.categoriaNombre || '', 'es') || porCliente(a, b);
+
+  // Primero la que corre. Después las tareas con fin, por prioridad y vencimiento, y debajo el trabajo continuo, por nombre.
   function ordenar(tareas) {
     return [...tareas].sort((a, b) => {
       if (estaCorriendo(a) !== estaCorriendo(b)) return estaCorriendo(a) ? -1 : 1;
+      if (esContinua(a) !== esContinua(b)) return esContinua(a) ? 1 : -1;
+      if (esContinua(a)) return porTrabajo(a, b);
       if ((a.prioridad ?? 2) !== (b.prioridad ?? 2)) return (a.prioridad ?? 2) - (b.prioridad ?? 2);
       const va = a.fechaVencimiento ? new Date(a.fechaVencimiento).getTime() : Infinity;
       const vb = b.fechaVencimiento ? new Date(b.fechaVencimiento).getTime() : Infinity;
@@ -757,7 +805,7 @@
     const palabras = normalizar($('filtro').value).split(/\s+/).filter(Boolean);
     // Las llamadas las prepara el servidor y no llenan la lista: solo se ve la que está en curso
     const visibles = ordenar(estado.tareas).filter(t => (!esLlamada(t) || estaCorriendo(t)) && (() => {
-      const texto = normalizar([t.titulo, t.clienteRelacionadoNombre, t.clientePotencialNombre,
+      const texto = normalizar([t.titulo, t.clienteRelacionadoNombre, t.clientePotencialNombre, t.clientePotencialCif,
         t.categoriaNombre, t.subcategoriaNombre].filter(Boolean).join(' '));
       return palabras.every(p => texto.includes(p));
     })());
@@ -803,7 +851,7 @@
           <div class="tarea-titulo" title="${escapar(t.titulo)}">${escapar(t.titulo)}</div>
           <div class="tarea-meta">${meta}</div>
         </div>
-        <span class="tarea-tiempo" data-tiempo="${t.id}">${formatoCorto(segundosActuales(t))}</span>
+        <span class="tarea-tiempo" data-tiempo="${t.id}">${formatoCorto(segundosVista(t))}</span>
         <button class="btn-play${corriendo ? ' parar' : ''}" data-accion="${corriendo ? 'pausar' : 'iniciar'}"
           title="${corriendo ? 'Pausar' : 'Iniciar cronómetro'}" ${estado.ocupado ? 'disabled' : ''}>${iconoPlay(corriendo)}</button>
       </li>`;
@@ -829,7 +877,9 @@
 
   // Mientras se busca, los grupos se ven abiertos: quien busca quiere ver la coincidencia
   function grupoAbierto(fila, buscando) { return buscando || !!estado.gruposAbiertos[fila.clave]; }
-  function segundosGrupo(fila) { return fila.tareas.reduce((suma, t) => suma + segundosActuales(t), 0); }
+  function segundosGrupo(fila) { return fila.tareas.reduce((suma, t) => suma + segundosVista(t), 0); }
+
+  const ICONO_TELEFONO = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
 
   // Píldora: la tarea en curso (o la que se reanudaría), su tiempo y un solo botón.
   function pintarMini() {
@@ -842,7 +892,7 @@
     $('mini-punto').classList.toggle('activo', !!enCurso);
 
     const prio = $('mini-prio');
-    prio.hidden = !objetivo || !!estado.miniAviso || estado.sinConexion || sinTareaAhora() || esLlamada(objetivo);
+    prio.hidden = !objetivo || !!estado.miniAviso || estado.sinConexion || sinTareaAhora() || esContinua(objetivo);
     const off = $('mini-offline');
     off.hidden = !estado.sinConexion;
     off.textContent = estado.cola.length ? `Sin conexión · ${estado.cola.length} sin enviar` : 'Sin conexión';
@@ -858,7 +908,8 @@
     $('mini-llamada').hidden = llamada;
     $('mini-llamada').disabled = estado.ocupado;
     const play = $('mini-play');
-    play.textContent = llamada ? '☎ Colgar' : (enCurso ? '❚❚ Pausar' : '▶ Reanudar');
+    if (llamada) play.innerHTML = `${ICONO_TELEFONO} Colgar`;
+    else play.textContent = enCurso ? '❚❚ Pausar' : '▶ Reanudar';
     play.title = llamada ? 'Colgar y volver a lo anterior' : (enCurso ? 'Pausar' : (objetivo ? `Reanudar: ${objetivo.titulo}` : 'Sin tareas'));
     play.setAttribute('aria-label', llamada ? 'Colgar' : (enCurso ? 'Pausar' : 'Reanudar'));
     play.disabled = estado.ocupado || !objetivo;
@@ -896,13 +947,15 @@
     $('widget').classList.toggle('atencion', sin);
     $('mini').classList.toggle('atencion', sin);
     $('actual').classList.toggle('atencion', sin);
-    // Sin tarea en curso el título deja de ser el de una tarea: así «sin tarea» no parece parte de su nombre
-    const aviso = sin && !estado.miniAviso && !estado.sinConexion;
-    $('mini-atencion').hidden = true;
-    $('mini-titulo').classList.toggle('sin-tarea', aviso);
-    if (aviso) $('mini-titulo').textContent = 'Sin tarea en curso';
+    // En pausa se sigue viendo la tarea, con la etiqueta «En pausa» al lado. El título solo pasa a
+    // «Sin tarea en curso» si no hay ninguna que reanudar.
+    const pausada = !tareaEnCurso() && !!tareaParaReanudar();
+    const libre = !estado.miniAviso && !estado.sinConexion;
+    $('mini-atencion').hidden = !(pausada && libre);
+    const vacio = sin && libre && !pausada;
+    $('mini-titulo').classList.toggle('sin-tarea', vacio);
+    if (vacio) $('mini-titulo').textContent = 'Sin tarea en curso';
     if (!tareaEnCurso()) {
-      const pausada = !!tareaParaReanudar();
       $('actual-etiqueta').textContent = pausada ? (sin ? 'En pausa · reanuda o elige otra' : 'En pausa') : (sin ? 'Sin tarea · elige una' : 'Sin tarea en curso');
     }
     if (!sin) reiniciarAviso();
@@ -939,6 +992,7 @@
     estado.selectorCategoria = '';
     estado.selectorCliente = '';
     estado.selectorIndice = 0;
+    ponerModoGrupo('');
     $('ml-filtro').value = '';
     $('mini-info').setAttribute('aria-expanded', 'true');
     prepararFiltrosSelector();
@@ -985,7 +1039,8 @@
     const hayClientes = clientes.size > 1;
     $('ml-categoria').hidden = !hayCategorias;
     $('ml-cliente').hidden = !hayClientes;
-    $('ml-filtros').hidden = !(hayCategorias || hayClientes);
+    estado.hayFiltros = hayCategorias || hayClientes;
+    $('ml-filtros').hidden = !estado.hayFiltros || !!estado.selectorGrupo;
     ponerFiltroCategoria('');
     ponerFiltroCliente('');
   }
@@ -1110,57 +1165,174 @@
   function cerrarSelector() {
     if (!estado.selectorAbierto) return;
     estado.selectorAbierto = false;
+    ponerModoGrupo('');
     ocultarMenu();
     $('mini-lista').hidden = true;
     $('mini-info').setAttribute('aria-expanded', 'false');
     api.fijarAlto(0); // vuelve al alto de la píldora
   }
 
+  // ---------- Un grupo: elegir cliente escribiendo ----------
+  // Un trabajo repetitivo puede tener cientos de clientes: no se despliegan. Al entrar salen los últimos usados y el resto se busca.
+
+  const CLIENTES_SIN_ESCRIBIR = 5;
+  const CLIENTES_AL_BUSCAR = 30;
+  const ALTO_NOTA = 28; // igual que en estilos.css
+  const ALTO_ROTULO = 24; // igual que en estilos.css
+  const htmlRotulo = texto => `<li class="ml-rotulo">${texto}</li>`;
+  const ALTO_CABECERA_GRUPO = 49; // igual que en estilos.css
+  const claveGrupo = t => `${t.categoriaId}-${t.subcategoriaId}`;
+  const tareasDelGrupo = clave => estado.tareas.filter(t => t.tipoSubcategoria === 'GENERAL' && !esLlamada(t) && claveGrupo(t) === clave);
+  const clienteOTitulo = t => nombreCliente(t) || t.titulo;
+  const porCliente = (a, b) => clienteOTitulo(a).localeCompare(clienteOTitulo(b), 'es');
+
+  function ponerModoGrupo(clave) {
+    estado.selectorGrupo = clave;
+    const filtro = $('ml-filtro');
+    filtro.placeholder = clave ? 'Escribe el cliente…' : 'Buscar tarea…';
+    filtro.setAttribute('aria-label', clave ? 'Buscar cliente' : 'Buscar tarea por nombre');
+    $('ml-filtros').hidden = !!clave || !estado.hayFiltros;
+    $('ml-cabecera').hidden = !clave;
+  }
+
+  function entrarEnGrupo(clave) {
+    const escrito = $('ml-filtro').value;
+    estado.busquedaPrevia = escrito;
+    ponerModoGrupo(clave);
+    // Si lo que se había escrito es parte de un cliente del grupo, se conserva
+    const sirve = escrito.trim() && tareasDelGrupo(clave).some(t => normalizar(clienteOTitulo(t)).includes(normalizar(escrito.trim())));
+    $('ml-filtro').value = sirve ? escrito : '';
+    estado.selectorIndice = 0;
+    pintarSelector();
+    $('ml-filtro').focus();
+  }
+
+  function salirDeGrupo() {
+    ponerModoGrupo('');
+    $('ml-filtro').value = estado.busquedaPrevia;
+    estado.selectorIndice = 0;
+    pintarSelector();
+    $('ml-filtro').focus();
+  }
+
+  // Sin escribir: arriba la que corre, las fijadas y las usadas hace poco (la más reciente primero); hasta completar, el resto por nombre
+  function clientesSinEscribir(tareas) {
+    const usadas = tareasUsadas();
+    const aMano = t => estaCorriendo(t) || !!t.fijada || usadas.includes(t.id);
+    const puesto = t => (estaCorriendo(t) ? -2 : (t.fijada ? -1 : usadas.indexOf(t.id)));
+    const primeros = tareas.filter(aMano).sort((a, b) => puesto(a) - puesto(b) || porCliente(a, b)).slice(0, CLIENTES_SIN_ESCRIBIR);
+    const resto = tareas.filter(t => !aMano(t)).sort(porCliente).slice(0, CLIENTES_SIN_ESCRIBIR - primeros.length);
+    // Los rótulos solo hacen falta cuando en el grupo hay de los dos
+    const separados = tareas.some(aMano) && !tareas.every(aMano);
+    return { primeros, resto, separados };
+  }
+
+  function pintarGrupo(tareas, filaHtml) {
+    const escrito = normalizar($('ml-filtro').value.trim());
+    const palabras = escrito.split(/\s+/).filter(Boolean);
+    const empieza = t => Number(!normalizar(clienteOTitulo(t)).startsWith(escrito));
+    const filasDe = lista => lista.map(t => filaHtml(t, false, true)).join('');
+    const sinEscribir = clientesSinEscribir(tareas);
+    let visibles;
+    let cuerpo;
+    let nota;
+    if (palabras.length) {
+      const hallados = tareas.filter(t => palabras.every(p => normalizar(clienteOTitulo(t)).includes(p)))
+        .sort((a, b) => empieza(a) - empieza(b) || porCliente(a, b));
+      visibles = hallados.slice(0, CLIENTES_AL_BUSCAR);
+      cuerpo = filasDe(visibles);
+      nota = !hallados.length ? 'Ningún cliente coincide'
+        : (hallados.length > visibles.length ? `${visibles.length} de ${hallados.length} · sigue escribiendo` : '');
+    } else {
+      const { primeros, resto, separados } = sinEscribir;
+      visibles = [...primeros, ...resto];
+      cuerpo = separados
+        ? htmlRotulo('Fijados y recientes') + filasDe(primeros) + (resto.length ? htmlRotulo('Por nombre') + filasDe(resto) : '')
+        : filasDe(visibles);
+      nota = tareas.length > visibles.length ? `${tareas.length} clientes · escribe para buscar` : '';
+    }
+    $('ml-cabecera-titulo').textContent = tareas[0].subcategoriaNombre || '';
+    $('ml-cabecera-detalle').textContent = [tareas[0].categoriaNombre, 'horas de este mes'].filter(Boolean).join(' · ');
+    $('ml-filas').innerHTML = cuerpo + (nota ? `<li class="ml-nota">${escapar(nota)}</li>` : '');
+    $('mini-lista').hidden = false;
+    const enCurso = tareaEnCurso();
+    $('ml-cups').hidden = !(enCurso && enCurso.clienteRelacionadoId);
+    marcarFilaSelector(Math.min(estado.selectorIndice, Math.max(visibles.length - 1, 0)));
+    // Alto fijo, haya 12 clientes o 500: cabecera, cinco clientes, sus rótulos (también mientras se escribe) y la nota
+    const fijo = ALTO_MINIMO + 15 + ALTO_BUSCADOR + ALTO_CABECERA_GRUPO + ALTO_PIE_SELECTOR;
+    const rotulos = sinEscribir.separados ? (sinEscribir.resto.length ? 2 : 1) : 0;
+    const alto = Math.max(ALTO_FILA_SELECTOR * 2,
+      Math.min(ALTO_FILA_SELECTOR * CLIENTES_SIN_ESCRIBIR + rotulos * ALTO_ROTULO + ALTO_NOTA, ALTO_MAXIMO - fijo));
+    $('ml-filas').style.height = `${alto}px`;
+    $('ml-filas').style.maxHeight = `${alto}px`;
+    estado.altoLista = fijo + alto;
+    if ($('ml-menu').hidden) api.fijarAlto(estado.altoLista, ANCHO_PANEL);
+  }
+
   function pintarSelector() {
     const filas = agrupar(tareasDelSelector());
     // Mientras se busca o se filtra por subcategoría o cliente, los grupos se ven abiertos
     const buscando = !!$('ml-filtro').value.trim() || estado.selectorCategoria.includes(SEP_FILTRO) || !!estado.selectorCliente;
-    const filaHtml = (t, hija) => {
+    const filaHtml = (t, hija, enGrupo = false) => {
       const corriendo = estaCorriendo(t);
       const cliente = t.clienteRelacionadoNombre || t.clientePotencialNombre || '';
-      const detalle = [cliente, t.subcategoriaNombre || t.categoriaNombre].filter(Boolean).map(escapar);
+      // Dentro de un grupo, tipo de trabajo y categoría ya están en su cabecera: basta con el cliente
+      const soloCliente = (hija || enGrupo) && !!cliente;
+      const detalle = soloCliente ? [] : [cliente, t.subcategoriaNombre || t.categoriaNombre].filter(Boolean).map(escapar);
       const vence = textoVencimiento(t);
       if (vence) detalle.push(vence);
       return `<li class="${corriendo ? 'corriendo' : ''}${hija ? ' hija' : ''}" data-id="${t.id}" style="--color:${escapar(t.estadoColor || '')}"
                 title="${escapar(t.titulo)}">
                 <span class="ml-texto">
-                  <span class="ml-titulo">${escapar(t.titulo)}</span>
+                  <span class="ml-titulo">${escapar(soloCliente ? cliente : t.titulo)}</span>
                   <span class="ml-detalle">${detalle.join(' · ')}</span>
                 </span>
-                ${chipPrioridad(t, true)}
-                <span class="ml-tiempo" data-ml-tiempo="${t.id}">${formatoCorto(segundosActuales(t))}</span>
+                ${((t.prioridad ?? 2) !== 2 && chipPrioridad(t, true)) || '<span></span>'}
+                <span class="ml-tiempo" data-ml-tiempo="${t.id}">${tiempoDeLista(t)}</span>
                 <button class="btn-play${corriendo ? ' parar' : ''}" type="button" data-accion="${corriendo ? 'pausar' : 'iniciar'}"
                   title="${corriendo ? 'Pausar' : 'Iniciar cronómetro'}" ${estado.ocupado ? 'disabled' : ''}>${iconoPlay(corriendo)}</button>
               </li>`;
     };
-    $('ml-filas').innerHTML = filas.length ? filas.map(fila => {
+    if (estado.selectorGrupo) {
+      const delGrupo = tareasDelGrupo(estado.selectorGrupo);
+      if (delGrupo.length) return pintarGrupo(delGrupo, filaHtml);
+      ponerModoGrupo('');
+    }
+    $('ml-filas').style.height = '';
+    // El trabajo continuo va debajo de las tareas con fin, con su rótulo
+    const rotuloEn = lista => {
+      const i = lista.findIndex(f => esContinua(f.tareas[0]) && !f.tareas.some(estaCorriendo));
+      return i > 0 && lista.slice(0, i).some(f => !esContinua(f.tareas[0])) ? i : -1;
+    };
+    const dondeRotulo = rotuloEn(filas);
+    const htmlFila = fila => {
       if (!fila.grupo) return filaHtml(fila.tareas[0], false);
-      const abierto = grupoAbierto(fila, buscando);
+      // Buscando, pocas coincidencias se ven debajo del grupo; muchas, no: se entra y se afina
+      const abierto = buscando && fila.tareas.length <= CLIENTES_SIN_ESCRIBIR;
       const corriendo = fila.tareas.some(estaCorriendo);
-      return `<li class="ml-grupo${corriendo ? ' corriendo' : ''}" data-grupo="${fila.clave}" aria-expanded="${abierto}">
+      return `<li class="ml-grupo${corriendo ? ' corriendo' : ''}" data-grupo="${fila.clave}" title="Elegir cliente">
                 <span class="ml-texto">
-                  <span class="ml-titulo"><span class="grupo-flecha" aria-hidden="true">${abierto ? '▾' : '▸'}</span>${escapar(fila.tareas[0].subcategoriaNombre)}</span>
+                  <span class="ml-titulo">${escapar(fila.tareas[0].subcategoriaNombre)}</span>
                   <span class="ml-detalle">${fila.tareas.length} clientes · ${escapar(fila.tareas[0].categoriaNombre || '')}</span>
                 </span>
                 <span class="ml-tiempo" data-ml-tiempo-grupo="${fila.clave}">${formatoCorto(segundosGrupo(fila))}</span>
+                <svg class="ml-entrar" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5"/></svg>
               </li>${abierto ? fila.tareas.map(t => filaHtml(t, true)).join('') : ''}`;
-    }).join('') : `<li class="ml-vacio">${estado.tareas.length ? 'Ninguna tarea coincide' : 'No tienes tareas pendientes'}</li>`;
+    };
+    $('ml-filas').innerHTML = filas.length
+      ? filas.map((fila, i) => (i === dondeRotulo ? htmlRotulo('Trabajo continuo') : '') + htmlFila(fila)).join('')
+      : `<li class="ml-vacio">${estado.tareas.length ? 'Ninguna tarea coincide' : 'No tienes tareas pendientes'}</li>`;
     $('mini-lista').hidden = false;
     const enCurso = tareaEnCurso();
     $('ml-cups').hidden = !(enCurso && enCurso.clienteRelacionadoId);
     marcarFilaSelector(Math.min(estado.selectorIndice, Math.max($('ml-filas').querySelectorAll('li[data-id], li[data-grupo]').length - 1, 0)));
     // Alto fijo según el total (con los grupos como están), no según lo filtrado: la ventana no salta mientras se escribe.
-    const total = agrupar(estado.tareas.filter(t => !esLlamada(t) || estaCorriendo(t)))
-      .reduce((n, f) => n + (f.grupo && estado.gruposAbiertos[f.clave] ? 1 + f.tareas.length : 1), 0);
+    const todas = agrupar(ordenar(estado.tareas.filter(t => !esLlamada(t) || estaCorriendo(t))));
     const fijo = ALTO_MINIMO + 15 + ALTO_BUSCADOR + ($('ml-filtros').hidden ? 0 : ALTO_FILTROS) + ALTO_PIE_SELECTOR;
     const cabenFilas = Math.max(2, Math.min(MAX_FILAS_SELECTOR, Math.floor((ALTO_MAXIMO - fijo) / ALTO_FILA_SELECTOR)));
     $('ml-filas').style.maxHeight = `${cabenFilas * ALTO_FILA_SELECTOR}px`;
-    estado.altoLista = fijo + Math.min(Math.max(total, 1), cabenFilas) * ALTO_FILA_SELECTOR;
+    const altoRotulo = rotuloEn(todas) > 0 ? ALTO_ROTULO : 0;
+    estado.altoLista = fijo + Math.min(Math.max(todas.length, 1) * ALTO_FILA_SELECTOR + altoRotulo, cabenFilas * ALTO_FILA_SELECTOR);
     if ($('ml-menu').hidden) api.fijarAlto(estado.altoLista, ANCHO_PANEL);
   }
 
@@ -1168,15 +1340,16 @@
   function pintarCronometro() {
     const enCurso = tareaEnCurso();
     const objetivo = enCurso || tareaParaReanudar();
-    $('cronometro').textContent = formatoTiempo(objetivo ? segundosActuales(objetivo) : 0);
-    $('mini-crono').textContent = formatoTiempo(objetivo ? segundosActuales(objetivo) : 0);
+    const crono = formatoTiempo(objetivo ? segundosVista(objetivo) : 0);
+    $('cronometro').textContent = crono;
+    $('mini-crono').textContent = crono;
     for (const t of estado.tareas) {
       const ml = document.querySelector(`[data-ml-tiempo="${t.id}"]`);
-      if (ml) ml.textContent = formatoCorto(segundosActuales(t));
+      if (ml) ml.textContent = tiempoDeLista(t);
     }
     for (const t of estado.tareas) {
       const el = document.querySelector(`[data-tiempo="${t.id}"]`);
-      if (el) el.textContent = formatoCorto(segundosActuales(t));
+      if (el) el.textContent = formatoCorto(segundosVista(t));
     }
     for (const g of agrupar(estado.tareas)) {
       if (!g.grupo) continue;
@@ -1328,6 +1501,9 @@
       else if (ev.key === 'Enter') {
         const fila = $('ml-filas').querySelector('li.sel');
         if (fila) fila.click();
+      } else if (ev.key === 'Backspace' && estado.selectorGrupo && !$('ml-filtro').value) {
+        ev.preventDefault();
+        salirDeGrupo();
       }
     });
     // Pie del panel: lo que estaba en la vista completa
@@ -1350,6 +1526,7 @@
       pintarSelector();
       $('ml-filtro').focus();
     });
+    $('ml-volver').addEventListener('click', salirDeGrupo);
     $('ml-filas').addEventListener('click', ev => {
       const fila = ev.target.closest('li[data-id], li[data-grupo]');
       if (!fila) return;
@@ -1360,13 +1537,7 @@
         if (t) boton.dataset.accion === 'iniciar' ? iniciar(t) : pausar(t);
         return;
       }
-      if (fila.dataset.grupo) {
-        // Desplegar o plegar: la fila se repinta y el selector sigue abierto
-        estado.gruposAbiertos[fila.dataset.grupo] = !estado.gruposAbiertos[fila.dataset.grupo];
-        pintarSelector();
-        $('ml-filtro').focus();
-        return;
-      }
+      if (fila.dataset.grupo) return entrarEnGrupo(fila.dataset.grupo); // el selector sigue abierto
       const tarea = estado.tareas.find(t => String(t.id) === fila.dataset.id);
       cerrarSelector();
       if (tarea && !estaCorriendo(tarea)) iniciar(tarea);
@@ -1378,6 +1549,7 @@
     document.addEventListener('keydown', ev => {
       if (ev.key !== 'Escape') return;
       if (!$('ml-menu').hidden) return cerrarMenu(); // el primer Esc cierra solo el menú
+      if (estado.selectorAbierto && estado.selectorGrupo) { ev.preventDefault(); return salirDeGrupo(); } // dentro de un grupo, vuelve a las tareas
       cerrarSelector();
       if (estado.vista === 'cups' || estado.vista === 'cliente' || estado.vista === 'registro') mostrarVista('principal');
     });

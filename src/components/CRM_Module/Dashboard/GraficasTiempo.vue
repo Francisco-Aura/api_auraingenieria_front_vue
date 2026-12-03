@@ -57,6 +57,9 @@
         </ul>
       </section>
 
+      <!-- A qué subcategorías y clientes dedica el tiempo cada persona -->
+      <DedicacionTiempo v-if="analisis && analisis.dedicacion" :filas="analisis.dedicacion" />
+
       <section v-if="analisis" class="gt-bloque">
         <div class="gt-cabecera">
           <h3>Tareas</h3>
@@ -83,73 +86,6 @@
           </tbody>
         </table>
       </section>
-
-      <!-- Rentabilidad: horas, coste e ingreso (repartido por horas) de cada trabajador, con sus clientes -->
-      <section class="gt-bloque">
-        <div class="gt-cabecera">
-          <h3>Rentabilidad {{ usuarioId === 'todos' ? 'por trabajador' : 'por cliente' }}</h3>
-        </div>
-        <p v-if="errorRent" class="gt-error">{{ errorRent }}</p>
-        <p v-else-if="cargandoRent && !rentabilidad" class="gt-vacio"><i class="fas fa-spinner fa-spin"></i> Cargando…</p>
-        <p v-else-if="rentabilidad && !filasRent.length" class="gt-vacio">Sin horas registradas en estas fechas.</p>
-        <table v-else-if="rentabilidad" class="gt-tabla">
-          <thead>
-            <tr>
-              <th>{{ usuarioId === 'todos' ? 'Trabajador' : 'Cliente' }}</th>
-              <th class="gt-num">Horas</th>
-              <th class="gt-num">Ingreso</th>
-              <th v-if="hayCoste" class="gt-num">Coste</th>
-              <th v-if="hayCoste" class="gt-num">Margen</th>
-              <th v-if="hayCoste" class="gt-num">Margen por hora</th>
-              <th class="gt-num">Sin cliente</th>
-            </tr>
-          </thead>
-          <tbody v-if="usuarioId === 'todos'">
-            <template v-for="w in filasRent" :key="w.usuarioId">
-              <tr class="gt-fila-abrible" @click="alternar(w.usuarioId)">
-                <td class="gt-titulo"><span :title="w.nombre"><i class="fas" :class="abiertos[w.usuarioId] ? 'fa-chevron-down' : 'fa-chevron-right'"></i>&nbsp;&nbsp;{{ w.nombre }}</span></td>
-                <td class="gt-num">{{ horas(w.segundos) }}</td>
-                <td class="gt-num">{{ euros(w.ingresos) }}</td>
-                <td v-if="hayCoste" class="gt-num">{{ w.sinCoste ? '—' : euros(w.costeTotal) }}</td>
-                <td v-if="hayCoste" class="gt-num" :class="w.margen === null ? '' : w.margen < 0 ? 'gt-neg' : 'gt-pos'">{{ w.margen === null ? '—' : euros(w.margen) }}</td>
-                <td v-if="hayCoste" class="gt-num">{{ margenHora(w) }}</td>
-                <td class="gt-num gt-apagado">{{ textoInterno(w.interno) }}</td>
-              </tr>
-              <template v-if="abiertos[w.usuarioId]">
-                <tr v-for="c in w.clientes" :key="(c.clienteId || 0)" class="gt-fila-hija">
-                  <td class="gt-titulo"><span :title="c.nombre">{{ c.nombre }}</span></td>
-                  <td class="gt-num">{{ horas(c.segundos) }}</td>
-                  <td class="gt-num">{{ euros(c.ingresos) }}</td>
-                  <td v-if="hayCoste" class="gt-num">{{ c.sinCoste ? '—' : euros(c.costeTotal) }}</td>
-                  <td v-if="hayCoste" class="gt-num" :class="c.margen === null ? '' : c.margen < 0 ? 'gt-neg' : 'gt-pos'">{{ c.margen === null ? '—' : euros(c.margen) }}</td>
-                  <td v-if="hayCoste" class="gt-num">{{ margenHora(c) }}</td>
-                  <td></td>
-                </tr>
-              </template>
-            </template>
-          </tbody>
-          <tbody v-else>
-            <tr v-for="c in filasRent[0].clientes" :key="c.clienteId || 0">
-              <td class="gt-titulo"><span :title="c.nombre">{{ c.nombre }}</span></td>
-              <td class="gt-num">{{ horas(c.segundos) }}</td>
-              <td class="gt-num">{{ euros(c.ingresos) }}</td>
-              <td v-if="hayCoste" class="gt-num">{{ c.sinCoste ? '—' : euros(c.costeTotal) }}</td>
-              <td v-if="hayCoste" class="gt-num" :class="c.margen === null ? '' : c.margen < 0 ? 'gt-neg' : 'gt-pos'">{{ c.margen === null ? '—' : euros(c.margen) }}</td>
-              <td v-if="hayCoste" class="gt-num">{{ margenHora(c) }}</td>
-              <td></td>
-            </tr>
-            <tr class="gt-total">
-              <td>Total</td>
-              <td class="gt-num">{{ horas(filasRent[0].segundos) }}</td>
-              <td class="gt-num">{{ euros(filasRent[0].ingresos) }}</td>
-              <td v-if="hayCoste" class="gt-num">{{ filasRent[0].sinCoste ? '—' : euros(filasRent[0].costeTotal) }}</td>
-              <td v-if="hayCoste" class="gt-num" :class="filasRent[0].margen === null ? '' : filasRent[0].margen < 0 ? 'gt-neg' : 'gt-pos'">{{ filasRent[0].margen === null ? '—' : euros(filasRent[0].margen) }}</td>
-              <td v-if="hayCoste" class="gt-num">{{ margenHora(filasRent[0]) }}</td>
-              <td class="gt-num gt-apagado">{{ textoInterno(filasRent[0].interno) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
     </div>
 
     <div v-if="tip" class="gt-tip" :style="{ left: tip.x + 'px', top: tip.y + 'px' }">
@@ -162,6 +98,7 @@
 <script>
 import { tareasApi } from '@/services/tareasApi'
 import AnilloTiempo from './AnilloTiempo.vue'
+import DedicacionTiempo from './DedicacionTiempo.vue'
 
 // Colores para repartos (categorías, trabajadores): distintos entre sí y legibles en claro y oscuro
 const PALETA = ['var(--color-brand-yellow)', '#3b82f6', '#8b5cf6', '#14b8a6', '#ec4899', '#06b6d4']
@@ -170,7 +107,7 @@ const MAX_TAREAS = 10
 
 export default {
   name: 'GraficasTiempo',
-  components: { AnilloTiempo },
+  components: { AnilloTiempo, DedicacionTiempo },
   props: {
     usuarioId: { type: [Number, String], default: null },
     desde: { type: String, required: true },
@@ -181,13 +118,8 @@ export default {
       analisis: null,
       cargando: false,
       error: '',
-      rentabilidad: null,
-      cargandoRent: false,
-      errorRent: '',
-      abiertos: {},
       tip: null,
-      peticion: 0,
-      peticionRent: 0
+      peticion: 0
     }
   },
   computed: {
@@ -244,44 +176,6 @@ export default {
         }
       }
       return [...mapa.values()].sort((a, b) => b.segundos - a.segundos)
-    },
-    // Cada trabajador con sus clientes. El coste es el real de quien lo tiene asignado más, para las horas sin coste, el valor por defecto.
-    // Con un trabajador elegido solo queda él.
-    filasRent() {
-      if (!this.rentabilidad) return []
-      const conMargen = f => {
-        // Con horas sin coste asignado no hay margen fiable: se deja vacío en vez de contarlas a coste cero
-        const sinCoste = (f.segundosSinCoste || 0) > 0
-        const costeTotal = f.coste || 0
-        return { ...f, costeTotal, sinCoste, margen: sinCoste ? null : f.ingresos - costeTotal }
-      }
-      const suma = (lista, campo) => lista.reduce((t, f) => t + (f[campo] || 0), 0)
-      // El margen de un trabajador cuenta solo sus horas con cliente; las internas (proyectos, sin cliente) van aparte como coste
-      const lista = this.rentabilidad.trabajadores
-        .filter(w => this.usuarioId === 'todos' || w.usuarioId === this.usuarioId)
-        .map(w => {
-          const todas = w.clientes.map(conMargen)
-          const clientes = todas.filter(c => c.clienteId !== null)
-          const interno = todas.find(c => c.clienteId === null) || null
-          return conMargen({
-            usuarioId: w.usuarioId,
-            nombre: w.nombre,
-            segundos: suma(clientes, 'segundos'),
-            ingresos: suma(clientes, 'ingresos'),
-            coste: suma(clientes, 'coste'),
-            segundosSinCoste: suma(clientes, 'segundosSinCoste'),
-            clientes,
-            interno
-          })
-        })
-      const valor = f => (f.margen === null ? -Number.MAX_VALUE : f.margen)
-      return lista.sort((a, b) => valor(b) - valor(a))
-    },
-    hayCostesAsignados() {
-      return !!this.rentabilidad && this.rentabilidad.trabajadores.some(w => w.coste > 0)
-    },
-    hayCoste() {
-      return this.hayCostesAsignados
     }
   },
   watch: {
@@ -300,7 +194,6 @@ export default {
     cargar() {
       if (!this.usuarioId || !this.desde || !this.hasta) return
       this.cargarAnalisis()
-      this.cargarRentabilidad()
     },
     async cargarAnalisis() {
       const n = ++this.peticion
@@ -317,37 +210,11 @@ export default {
         if (n === this.peticion) this.cargando = false
       }
     },
-    async cargarRentabilidad() {
-      const n = ++this.peticionRent
-      this.cargandoRent = true
-      this.errorRent = ''
-      try {
-        const datos = await tareasApi.rentabilidadTrabajadores(this.desde, this.hasta)
-        if (n === this.peticionRent) this.rentabilidad = datos
-      } catch (e) {
-        if (n !== this.peticionRent) return
-        this.rentabilidad = null
-        this.errorRent = this.mensajeError(e, 'No se pudo cargar la rentabilidad.')
-      } finally {
-        if (n === this.peticionRent) this.cargandoRent = false
-      }
-    },
     mostrarTip(e, titulo, dato) {
       this.tip = { titulo, dato, x: e.clientX + 14, y: e.clientY + 16 }
     },
     moverTip(e) {
       if (this.tip) this.tip = { ...this.tip, x: e.clientX + 14, y: e.clientY + 16 }
-    },
-    alternar(id) {
-      this.abiertos = { ...this.abiertos, [id]: !this.abiertos[id] }
-    },
-    // Horas sin cliente de un trabajador y lo que cuestan (fuera del margen)
-    textoInterno(i) {
-      if (!i) return '—'
-      return this.hayCoste && !i.sinCoste ? `${this.horas(i.segundos)} · ${this.euros(i.costeTotal)}` : this.horas(i.segundos)
-    },
-    margenHora(f) {
-      return f.margen !== null && f.segundos > 0 ? this.euros(f.margen / (f.segundos / 3600)) : '—'
     },
     // Tramos de color de un trabajador: las categorías con color propio y el resto en gris, como en el anillo de categorías
     tramosTrabajador(w) {
@@ -387,13 +254,6 @@ export default {
     },
     pct(valor, total) {
       return total > 0 ? Math.round((valor / total) * 100) : 0
-    },
-    fecha(iso) {
-      const [a, m, d] = String(iso).split('-').map(Number)
-      return new Date(a, m - 1, d).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    },
-    euros(n) {
-      return Number(n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })
     }
   }
 }
@@ -471,13 +331,6 @@ export default {
 .gt-titulo { width: 100%; max-width: 0; }
 .gt-titulo span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gt-barra-col { width: 28%; }
-.gt-fila-abrible { cursor: pointer; }
-.gt-fila-abrible:hover td { background: var(--color-surface-alt); }
-.gt-fila-hija td { background: var(--color-surface-alt); }
-.gt-fila-hija .gt-titulo span { padding-left: 26px; }
-.gt-total td { font-weight: 700; border-top: 1px solid var(--color-border-strong); }
-.gt-apagado { color: var(--color-text-secondary); }
-.gt-pos { color: var(--color-success); font-weight: 600; }
 .gt-neg { color: var(--color-danger); font-weight: 600; }
 
 @media (max-width: 900px) {

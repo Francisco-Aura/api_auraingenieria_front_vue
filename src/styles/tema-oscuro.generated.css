@@ -717,6 +717,15 @@ html.tema-oscuro .potencia-celda--vacia .potencia-celda__valor {
   color: #8996a3;
 }
 
+/* ---- components/CRM_Module/Dashboard/TiempoPorMes.css ---- */
+html.tema-oscuro .tmes {
+  background: #1b2127;
+  border: 1px solid #46494f;
+}
+html.tema-oscuro .tmes-cabecera h3 {
+  color: #d2d9e3;
+}
+
 /* ---- components/CRM_Module/Informes/InformesComponent.css ---- */
 html.tema-oscuro .table-panel {
   background: #1b2127;
@@ -2189,6 +2198,12 @@ html.tema-oscuro .titulo-descripcion-header {
 html.tema-oscuro .valor-campo.descripcion-completa {
   background: #222528;
 }
+html.tema-oscuro .info-section {
+  border-left: 1px solid #42474d;
+}
+html.tema-oscuro .datos-grupo {
+  border-top: 1px solid #42474d;
+}
 html.tema-oscuro .campo-detalle label {
   color: #c2c6ca;
 }
@@ -2263,6 +2278,11 @@ html.tema-oscuro .modal-footer {
   background: #1b2127;
   border-top: 1px solid #42474d;
 }
+@media (max-width: 820px) {
+  html.tema-oscuro .info-section {
+    border-top: 1px solid #42474d;
+  }
+}
 html.tema-oscuro .modal-confirmacion-completar {
   background: #1b2127;
 }
@@ -2280,9 +2300,8 @@ html.tema-oscuro .modal-footer-confirmacion {
   background: #222528;
   border-top: 1px solid #46494f;
 }
-html.tema-oscuro .adjuntos-panel-right {
-  background: #1d252c;
-  border: 1px solid #3e4855;
+html.tema-oscuro .adjuntos-panel-header .section-label {
+  color: #c2c6ca;
 }
 html.tema-oscuro .adjuntos-total {
   background: #1c2b41;
@@ -2299,17 +2318,6 @@ html.tema-oscuro .adjunto-chip {
 html.tema-oscuro .adjunto-chip:hover {
   background: #172536;
   border-color: #3c628c;
-}
-html.tema-oscuro .btn-adjuntos-toggle {
-  background: #1b2127;
-  border: 1px solid #3e4b5c;
-  color: #c3cbd7;
-}
-html.tema-oscuro .btn-adjuntos-toggle:hover {
-  background: #202830;
-}
-html.tema-oscuro .adjuntos-counter {
-  color: #a6afbb;
 }
 html.tema-oscuro .acciones-bar {
   background: #222528;
@@ -2329,9 +2337,6 @@ html.tema-oscuro .estado-cambio-comentario-label {
 }
 html.tema-oscuro .btn-aplicar-cambio-estado:disabled {
   background: #363e46;
-}
-html.tema-oscuro .comentarios-section-right {
-  border-top: 1px solid #42474d;
 }
 html.tema-oscuro .section-label {
   color: #b9bfca;
@@ -2434,9 +2439,6 @@ html.tema-oscuro .mini-file-tag {
 html.tema-oscuro .adjunto-size-mini {
   color: #a0a8b4;
 }
-html.tema-oscuro .info-adicional-left {
-  border-top: 1px solid #3b4551;
-}
 
 /* ---- components/CRM_Module/Tareas/TareaModalCorporativo.css ---- */
 html.tema-oscuro .modal-content {
@@ -2444,6 +2446,9 @@ html.tema-oscuro .modal-content {
 }
 html.tema-oscuro .modal-title {
   color: var(--color-text);
+}
+html.tema-oscuro .col-lateral {
+  border-left: 1px solid #42474d;
 }
 html.tema-oscuro .cliente-tipo-toggle {
   background: #202830;
@@ -2587,6 +2592,11 @@ html.tema-oscuro .comentario-texto {
 html.tema-oscuro .modal-footer {
   background: #222528;
   border-top: 1px solid #42474d;
+}
+@media (max-width: 860px) {
+  html.tema-oscuro .col-lateral {
+    border-top: 1px solid #42474d;
+  }
 }
 
 /* ---- components/CRM_Module/Tareas/TareasCalendarioView.css ---- */
@@ -2761,16 +2771,10 @@ html.tema-oscuro .chip-proyecto:hover {
 html.tema-oscuro .grupo-trabajo .btn-icon {
   background: #1b2127;
 }
-html.tema-oscuro .btn-completar-rapido {
-  color: #88d38c;
-}
-html.tema-oscuro .btn-completar-rapido:hover:not(:disabled) {
-  background: #233325;
-}
-html.tema-oscuro .btn-reabrir {
+html.tema-oscuro .grupo-trabajo .btn-reabrir {
   color: #f3a468;
 }
-html.tema-oscuro .btn-reabrir:hover:not(:disabled) {
+html.tema-oscuro .grupo-trabajo .btn-reabrir:hover:not(:disabled) {
   background: #3e351a;
 }
 html.tema-oscuro .acciones-separador {
@@ -2810,6 +2814,23 @@ html.tema-oscuro .fila-grupo {
 }
 html.tema-oscuro .fila-grupo:hover {
   background-color: #242c36;
+}
+html.tema-oscuro .data-table tbody tr.tarea-completada:nth-child(even):hover {
+  background-color: #1d252c;
+}
+html.tema-oscuro .tabla-desborda .data-table--acciones-fijas tbody tr.tarea-completada:hover td:last-child:not(#aura-tabla) {
+  background-color: #1b2127;
+}
+html.tema-oscuro .tabla-desborda .data-table--acciones-fijas tbody tr.tarea-completada:nth-child(even):hover td:last-child:not(#aura-tabla) {
+  background-color: #1d252c;
+}
+html.tema-oscuro .tabla-desborda .data-table--acciones-fijas tbody tr.tarea-completada.tarea-fijada:hover td:last-child:not(#aura-tabla) {
+  background-color: #383018;
+}
+
+/* ---- components/CRM_Module/Tareas/TrabajoContinuoView.css ---- */
+html.tema-oscuro .continuo-bloqueada {
+  color: #ec8282;
 }
 
 /* ---- components/DashboardComponent.css ---- */

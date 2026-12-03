@@ -52,6 +52,10 @@
   background-color: rgba(255, 193, 7, 0.15) !important;
 }
 
-/* "Completada" (Tareas y su mini-tabla en Crea/Actualiza Cliente): la fila se ve como las demás.
-   Ni tachado ni atenuado: lo completado es el registro de lo que se hizo y hay que poder leerlo
-   (cliente, fechas, tiempo); el estado «Completada» ya lo dice la etiqueta. */
+/* "Completada" (Tareas y su mini-tabla en Crea/Actualiza Cliente): la fila se atenúa para que se vea
+   cerrada, sin tachar, porque lo completado es el registro de lo que se hizo y hay que poder leerlo.
+   Se quedan sin atenuar los botones (parecerían desactivados) y el Tiempo, que ya va en gris. */
+.tarea-completada td:not(:last-child):not(.celda-tiempo),
+.tp-row-completada td:not(:last-child) {
+  opacity: 0.7;
+}

@@ -32,10 +32,10 @@
               <td colspan="4">
                 <div class="ct-detalle__cuerpo">
                   <form class="ct-form" @submit.prevent="guardar(t)">
-                    <label class="ct-campo">
-                      <span>Desde</span>
-                      <input type="date" v-model="nuevo.desde" required />
-                    </label>
+                    <div class="ct-campo">
+                      <label for="ct-desde">Desde</label>
+                      <CampoFecha id="ct-desde" v-model="nuevo.desde" :borrable="false" required />
+                    </div>
                     <label class="ct-campo">
                       <span>Coste por hora (€)</span>
                       <input type="number" v-model.number="nuevo.eurosHora" min="0" max="1000" step="0.01" required />
@@ -76,9 +76,11 @@
 <script>
 import { tareasApi } from '@/services/tareasApi'
 import { fechaLocalISO } from '@/utils/fechas'
+import CampoFecha from '@/components/comun/CampoFecha.vue'
 
 export default {
   name: 'CostesTrabajadores',
+  components: { CampoFecha },
   data() {
     return {
       trabajadores: [],
@@ -166,7 +168,7 @@ export default {
   border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
 }
 .ct-tabla { width: 100%; border-collapse: collapse; }
-.ct-tabla th { padding: 10px 8px; font-size: 12px; font-weight: 600; text-align: left; color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-strong); }
+.ct-tabla th { white-space: nowrap; padding: 10px 8px; font-size: 12px; font-weight: 600; text-align: left; color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-strong); }
 .ct-tabla td { padding: 10px 8px; font-size: 13px; color: var(--color-text); border-bottom: 1px solid var(--color-border); vertical-align: middle; }
 .ct-tabla tr:last-child td { border-bottom: 0; }
 .ct-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -192,6 +194,8 @@ export default {
   height: 38px; padding: 0 12px; width: 100%; box-sizing: border-box; font-size: 14px; font-weight: 400;
   color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
 }
+.ct-campo > label { margin: 0; font: inherit; color: inherit; }
+.ct-campo .campo-fecha { --campo-fecha-alto: 38px; --campo-fecha-letra: 14px; --campo-fecha-borde: var(--color-border-strong); --campo-fecha-fondo: var(--color-surface); --campo-fecha-texto: var(--color-text); }
 .ct-campo input:focus { outline: none; border-color: var(--color-brand-yellow); box-shadow: var(--focus-ring); }
 
 .ct-historial { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

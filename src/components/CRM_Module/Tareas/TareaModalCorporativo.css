@@ -16,7 +16,7 @@
 .modal-content {
   background: white;
   border-radius: var(--radius-md);
-  width: 70%;
+  width: min(1040px, 95vw);
   height: auto;
   max-height: 92vh;
   display: flex;
@@ -43,30 +43,46 @@
   overflow-y: auto;
 }
 
-/* Formulario compacto con filas */
+/* Formulario en dos columnas: a la izquierda lo que se escribe, a la derecha lo que se elige */
 .form-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  gap: 24px;
+}
+
+.col-principal,
+.col-lateral {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
-/* Filas del formulario */
-.row-1, .row-2, .row-3 {
+.col-lateral {
+  border-left: 1px solid #e9ecef;
+  padding-left: 24px;
+}
+
+.pareja {
   display: grid;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   align-items: start;
 }
 
-.row-1 {
-  grid-template-columns: 1fr 2fr;
+.pareja .form-control {
+  width: 100%;
+  min-width: 0;
 }
 
-.row-2 {
-  grid-template-columns: repeat(4, 1fr);
+/* La descripción se queda con el alto que sobra frente a la columna derecha */
+.campo-descripcion {
+  flex: 1 0 auto;
 }
 
-.row-3 {
-  grid-template-columns: repeat(4, 1fr);
+.campo-descripcion textarea.form-control {
+  flex: 1 0 auto;
+  min-height: 120px;
 }
 
 .row-cups {
@@ -489,6 +505,30 @@ textarea.form-control {
   padding-left: 38px;
 }
 
+/* Cliente potencial: nombre y CIF en la misma línea */
+.potencial-fila {
+  display: flex;
+  gap: 8px;
+}
+
+.potencial-fila .cliente-input-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.potencial-fila .potencial-cif {
+  flex: 0 0 160px;
+  width: 160px;
+  text-transform: uppercase;
+}
+
+.ayuda-cif {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
 /* Fechas compactas */
 .datetime-compact {
   display: flex;
@@ -704,23 +744,16 @@ textarea.form-control {
   box-shadow: 0 10px 15px -3px rgba(255, 196, 12, 0.4), 0 4px 6px -2px rgba(255, 196, 12, 0.2);
 }
 
-/* Responsive */
-@media (max-width: 1024px) {
-  .modal-content { 
-    max-width: 95vw; 
+/* Responsive: en ventanas estrechas, una sola columna */
+@media (max-width: 860px) {
+  .form-compact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
-  .row-1 {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .row-2 {
-    grid-template-columns: 1fr 1fr;
-  }
-  .row-3 {
-    grid-template-columns: 1fr 1fr;
-  }
-  .cliente-field {
-    grid-column: span 2;
+  .col-lateral {
+    border-left: 0;
+    border-top: 1px solid #e9ecef;
+    padding: 16px 0 0;
   }
 }
 
@@ -734,9 +767,8 @@ textarea.form-control {
   .modal-body {
     padding: 12px 15px;
   }
-  .row-1, .row-2, .row-3 {
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .pareja {
+    grid-template-columns: minmax(0, 1fr);
   }
   .datetime-compact {
     gap: 6px;

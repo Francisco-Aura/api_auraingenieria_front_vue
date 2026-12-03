@@ -268,7 +268,7 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
   justify-content: center;
   gap: 6px;
   height: 90px;
-  padding: 0 10px 0 14px;
+  padding: 0 12px;
   -webkit-app-region: drag;
 }
 .mini button { -webkit-app-region: no-drag; }
@@ -290,14 +290,17 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 .mini-info:hover { background: var(--fondo-2); }
 .mini-titulo { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Separa la acción (llamada) de los controles de la ventana (anclar, vista completa) */
-.mini-sep { flex: none; width: 1px; height: 16px; margin: 0 2px; background: var(--borde); }
+.mini-sep { flex: none; width: 1px; height: 16px; margin: 0 1.5px 0 2.5px; background: var(--borde); } /* el pin dibuja más estrecho que el teléfono */
+#mini-llamada svg { display: block; margin: auto; fill: currentColor; }
+.mini-play svg { width: 13px; height: 13px; margin-right: 2px; vertical-align: -2px; fill: currentColor; }
 .mini-flecha { flex: none; color: var(--texto-2); font-size: 11px; }
 .mini.pausa .mini-titulo { color: var(--texto-2); font-weight: 500; }
 .mini.error .mini-titulo { color: var(--peligro); }
 .mini .mini-titulo.sin-tarea { color: var(--acento); font-weight: 700; }
 
 .mini-crono {
-  flex: 1;
+  margin-right: auto;
+  flex: none;
   font-size: 26px;
   line-height: 1;
   font-weight: 700;
@@ -306,6 +309,7 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
   color: var(--texto-2);
 }
 .mini.corriendo .mini-crono { color: var(--ok); }
+/* En el trabajo continuo el contador es el del mes: se dice a su lado. Ocupa además el hueco hasta los botones */
 
 .mini-play {
   flex: none;
@@ -342,7 +346,7 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 /* Selector de tarea: pocas filas, con desplazamiento; el resto en la vista completa */
 .mini-lista {
   margin: 0;
-  padding: 8px 8px 6px;
+  padding: 8px 0 6px 12px; /* a la derecha, los 12 px los pone cada elemento (en la lista, el hueco del scroll): igual margen a los dos lados */
   border-bottom: 1px solid var(--borde);
 }
 .mini-lista[hidden] { display: none; }
@@ -389,8 +393,8 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 .mini-lista { position: relative; flex: 1 1 auto; } /* si la ventana es más alta que la lista (menú abierto), el hueco lo ocupa la lista y la píldora queda abajo */
 .ml-menu {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 12px;
+  right: 12px;
   top: 90px;
   bottom: 48px;
   z-index: 5;
@@ -443,7 +447,7 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
   border-radius: 6px;
   border-left: 3px solid var(--color, var(--borde));
   cursor: pointer;
-  height: 44px;
+  height: 48px;
 }
 .ml-filas li:hover, .ml-filas li.sel { background: var(--fondo-2); }
 /* Línea muy tenue entre tarea y tarea; no se pinta en la última ni en la fila que se está señalando */
@@ -460,6 +464,7 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 .ml-filas li.ml-grupo[aria-expanded="true"]::after { display: none; }
 .ml-filas li.ml-grupo .grupo-flecha { width: 18px; margin-right: 2px; color: var(--acento); font-size: 14px; }
 .ml-filas li.hija { margin-left: 26px; background: rgba(0, 0, 0, .22); }
+.ml-filas li.hija .ml-titulo { font-weight: 500; }
 .ml-filas li.hija:hover, .ml-filas li.hija.sel { background: var(--fondo-2); }
 .ml-filas li.hija::before { content: ''; position: absolute; left: -17px; top: 0; bottom: 0; width: 2px; background: var(--acento); opacity: .55; }
 .ml-filas li.hija:not(:has(+ li.hija))::before { bottom: 50%; width: 12px; background: none; border-left: 2px solid var(--acento); border-bottom: 2px solid var(--acento); border-radius: 0 0 0 6px; }
@@ -468,8 +473,26 @@ input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px 
 .ml-detalle:empty { display: none; }
 .ml-tiempo { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .ml-filas li .prio { justify-self: center; }
+/* El botón solo va relleno en la fila que se señala o que está corriendo: una columna entera de círculos amarillos cansa */
+.ml-filas li:not(:hover):not(.sel):not(.corriendo) .btn-play { background: transparent; color: var(--acento); box-shadow: inset 0 0 0 1px rgba(252, 215, 0, .4); }
 .ml-filas li.ml-grupo .ml-tiempo { grid-column: 3; }
 .ml-filas li.ml-vacio { display: flex; }
+/* Fina y gris: «entrar» no debe confundirse con el ▶ amarillo, que arranca el tiempo */
+.ml-filas li.ml-grupo .ml-entrar { grid-column: 4; justify-self: center; fill: none; stroke: var(--texto-2); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.ml-filas li.ml-grupo:hover .ml-entrar, .ml-filas li.ml-grupo.sel .ml-entrar { stroke: var(--texto); }
+/* Dentro de un grupo: bajo los clientes, cuántos hay */
+.ml-filas li.ml-nota { display: flex; justify-content: center; height: 28px; border-left-color: transparent; color: var(--texto-2); font-size: 11.5px; cursor: default; }
+.ml-filas li.ml-nota:hover { background: transparent; }
+.ml-filas li.ml-nota::after { display: none; }
+/* Rótulos que separan bloques: no se pulsan */
+.ml-filas li.ml-rotulo, .ml-filas li.ml-rotulo:hover { display: flex; align-items: flex-end; height: 24px; padding: 0 8px 4px; border-left-color: transparent; background: transparent; color: var(--texto-2); font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; cursor: default; }
+.ml-filas li.ml-rotulo::after { display: none; }
+/* Cabecera del grupo: sin fondo ni barra lateral de fila; solo el botón de volver se pulsa, y una línea la separa de los clientes */
+.ml-cabecera { display: flex; align-items: center; gap: 10px; height: 42px; margin: 0 12px 6px 0; border-bottom: 1px solid var(--borde); padding-bottom: 6px; box-sizing: content-box; }
+.ml-cabecera[hidden] { display: none; }
+.ml-volver { flex: none; width: 32px; height: 32px; border: 1px solid var(--borde); border-radius: 8px; background: transparent; color: var(--acento); font-size: 16px; cursor: pointer; }
+.ml-volver:hover, .ml-volver:focus-visible { outline: none; border-color: var(--acento); background: var(--fondo-2); }
+.ml-cabecera-titulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--acento); }
 .ml-mas {
   display: block;
   width: 100%;

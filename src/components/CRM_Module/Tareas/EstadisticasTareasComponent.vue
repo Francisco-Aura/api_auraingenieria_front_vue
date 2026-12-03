@@ -377,7 +377,9 @@ export default {
     },
     
     // Procesar estadísticas desde datos ya cargados (sin petición al servidor)
-    procesarEstadisticasDesdeData(todasLasTareas) {
+    procesarEstadisticasDesdeData(recibidas) {
+      // Las repetitivas compartidas (sin persona asignada) no son trabajo pendiente de nadie: no cuentan
+      const todasLasTareas = (recibidas || []).filter(t => !(t.tipoSubcategoria === 'GENERAL' && !t.usuarioAsignadoId))
       if (!todasLasTareas || todasLasTareas.length === 0) {
         this.resetearEstadisticas()
         return

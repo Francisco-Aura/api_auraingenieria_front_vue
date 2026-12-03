@@ -1,10 +1,21 @@
 <template>
   <div class="tareas-container fade-in">
     <div class="card table-panel">
-      <div class="table-header">
-        <h3 class="table-title">Dashboard</h3>
+      <!-- El título de la pantalla ya está en la barra de arriba: aquí van las pestañas -->
+      <div class="table-header rt-cabecera">
+        <div v-if="!diaAjuste" class="rt-pestanas" role="tablist">
+          <button type="button" role="tab" class="rt-pestana" :class="{ 'rt-pestana--activa': pestana === 'equipo' }" :aria-selected="pestana === 'equipo'" @click="pestana = 'equipo'">
+            <i class="fas fa-users"></i><span>Equipo</span>
+          </button>
+          <button type="button" role="tab" class="rt-pestana" :class="{ 'rt-pestana--activa': pestana === 'rentabilidad' }" :aria-selected="pestana === 'rentabilidad'" @click="pestana = 'rentabilidad'">
+            <i class="fas fa-euro-sign"></i><span>Rentabilidad</span>
+          </button>
+          <button type="button" role="tab" class="rt-pestana" :class="{ 'rt-pestana--activa': pestana === 'meses' }" :aria-selected="pestana === 'meses'" @click="pestana = 'meses'">
+            <i class="fas fa-calendar-alt"></i><span>Mes a mes</span>
+          </button>
+        </div>
         <div class="table-actions-horizontal">
-          <button class="btn btn-refresh" @click="consultar" :disabled="cargando || !usuarioId" title="Actualizar datos">
+          <button class="btn btn-refresh" @click="actualizar" :disabled="cargando || (pestana === 'equipo' && !diaAjuste && !usuarioId)" title="Actualizar datos">
             <i :class="cargando ? 'fas fa-spinner fa-spin' : 'fas fa-sync-alt'"></i>
             <span>Actualizar</span>
           </button>
@@ -121,35 +132,22 @@
           </template>
         </template>
 
-        <div v-if="!diaAjuste" class="rt-pestanas" role="tablist">
-          <button type="button" role="tab" class="rt-pestana" :class="{ 'rt-pestana--activa': pestana === 'resumen' }" :aria-selected="pestana === 'resumen'" @click="pestana = 'resumen'">
-            <i class="fas fa-chart-bar"></i><span>Resumen</span>
-          </button>
-          <button type="button" role="tab" class="rt-pestana" :class="{ 'rt-pestana--activa': pestana === 'costes' }" :aria-selected="pestana === 'costes'" @click="pestana = 'costes'">
-            <i class="fas fa-euro-sign"></i><span>Costes</span>
-          </button>
-          <button type="button" role="tab" class="rt-pestana" :class="{ 'rt-pestana--activa': pestana === 'presupuesto' }" :aria-selected="pestana === 'presupuesto'" @click="pestana = 'presupuesto'">
-            <i class="fas fa-bullseye"></i><span>Presupuesto</span>
-          </button>
-        </div>
-
-        <div v-if="!diaAjuste && pestana !== 'costes' && pestana !== 'presupuesto'" class="rt-filtros">
+        <div v-if="!diaAjuste && pestana === 'equipo'" class="rt-filtros">
           <label class="rt-campo rt-campo--ancho">
             <span>Trabajador</span>
             <select v-model="usuarioId" @change="consultar">
-              <option :value="null" disabled>Elige un trabajador</option>
               <option value="todos">Todos los trabajadores</option>
               <option v-for="u in usuariosOrdenados" :key="u.id" :value="u.id">{{ u.nombre }}</option>
             </select>
           </label>
-          <label class="rt-campo">
-            <span>Desde</span>
-            <input type="date" v-model="desde" :max="hasta" @change="consultar" />
-          </label>
-          <label class="rt-campo">
-            <span>Hasta</span>
-            <input type="date" v-model="hasta" :min="desde" @change="consultar" />
-          </label>
+          <div class="rt-campo">
+            <label for="rt-desde">Desde</label>
+            <CampoFecha id="rt-desde" v-model="desde" :max="hasta" :borrable="false" @change="consultar" />
+          </div>
+          <div class="rt-campo">
+            <label for="rt-hasta">Hasta</label>
+            <CampoFecha id="rt-hasta" v-model="hasta" :min="desde" :borrable="false" @change="consultar" />
+          </div>
           <div class="vista-toggle rt-atajos" role="group" aria-label="Periodo">
             <button type="button" class="btn-view-toggle" :class="{ active: atajoActivo === 'hoy' }" @click="atajo('hoy')">Hoy</button>
             <button type="button" class="btn-view-toggle" :class="{ active: atajoActivo === 'semana' }" @click="atajo('semana')">Semana</button>
@@ -161,12 +159,16 @@
           </button>
         </div>
 
-        <CostesTrabajadores v-if="!diaAjuste && pestana === 'costes'" />
+        <template v-if="!diaAjuste && pestana === 'rentabilidad'">
+          <PresupuestoHoras ref="vista" />
+          <RentabilidadTrabajadores ref="segunda" />
+        </template>
 
-        <PresupuestoHoras v-else-if="!diaAjuste && pestana === 'presupuesto'" />
+        <ClientesTiempoStats ref="vista" v-else-if="!diaAjuste && pestana === 'meses'" />
 
-        <template v-else-if="!diaAjuste && pestana === 'resumen'">
-          <GraficasTiempo :usuario-id="usuarioId" :desde="desde" :hasta="hasta" />
+        <template v-else-if="!diaAjuste && pestana === 'equipo'">
+          <GraficasTiempo ref="vista" :usuario-id="usuarioId" :desde="desde" :hasta="hasta" />
+          <JornadaAnual ref="segunda" :usuario-id="usuarioId" />
         </template>
       </div>
     </div>
@@ -176,19 +178,22 @@
 <script>
 import { tareasApi } from '@/services/tareasApi'
 import { fechaLocalISO } from '@/utils/fechas'
+import CampoFecha from '@/components/comun/CampoFecha.vue'
 import GraficasTiempo from './GraficasTiempo.vue'
-import CostesTrabajadores from './CostesTrabajadores.vue'
 import PresupuestoHoras from './PresupuestoHoras.vue'
+import ClientesTiempoStats from './ClientesTiempoStats.vue'
+import RentabilidadTrabajadores from './RentabilidadTrabajadores.vue'
+import JornadaAnual from './JornadaAnual.vue'
 
 export default {
   name: 'DashboardView',
-  components: { GraficasTiempo, CostesTrabajadores, PresupuestoHoras },
+  components: { GraficasTiempo, PresupuestoHoras, ClientesTiempoStats, RentabilidadTrabajadores, JornadaAnual, CampoFecha },
   data() {
     const hoy = new Date()
     return {
       usuarios: [],
       usuarioId: null,
-      pestana: 'resumen',
+      pestana: 'equipo',
       desde: fechaLocalISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
       hasta: fechaLocalISO(hoy),
       resumen: null,
@@ -244,14 +249,10 @@ export default {
     } catch (e) {
       this.usuarios = []
     }
+    // Sin trabajador en la dirección (o con uno que ya no está) se ven todos
     const id = Number(q.usuarioId)
-    if (q.usuarioId === 'todos') {
-      this.usuarioId = 'todos'
-      this.consultar()
-    } else if (id && this.usuarios.some(u => u.id === id)) {
-      this.usuarioId = id
-      this.consultar()
-    }
+    this.usuarioId = id && this.usuarios.some(u => u.id === id) ? id : 'todos'
+    this.consultar()
   },
   methods: {
     mensajeError(e, porDefecto) {
@@ -359,6 +360,12 @@ export default {
       this.hasta = hasta
       this.consultar()
     },
+    // Recarga lo que se está viendo (cada pestaña trae sus datos), sin perder sus filtros
+    actualizar() {
+      if (this.diaAjuste) return this.abrirAjuste(this.diaAjuste)
+      for (const vista of [this.$refs.vista, this.$refs.segunda]) if (vista) vista.cargar()
+      if (this.pestana === 'equipo') this.consultar()
+    },
     async consultar() {
       if (!this.usuarioId || !this.desde || !this.hasta) return
       this.guardarEnUrl()
@@ -409,13 +416,17 @@ export default {
 }
 .rt-campo select:focus, .rt-campo input:focus { outline: none; border-color: var(--color-brand-yellow); box-shadow: var(--focus-ring); }
 .rt-campo--ancho select { min-width: 240px; }
+.rt-campo > label { margin: 0; font: inherit; color: inherit; }
+.rt-campo .campo-fecha { width: 170px; --campo-fecha-alto: 38px; --campo-fecha-letra: 14px; --campo-fecha-borde: var(--color-border-strong); --campo-fecha-fondo: var(--color-surface); --campo-fecha-texto: var(--color-text); }
 .rt-atajos { margin-left: auto; }
 
-/* Pestañas */
-.rt-pestanas { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--color-border); }
+/* Pestañas, en la cabecera de la tarjeta: el subrayado de la activa cae sobre su línea */
+.table-header.rt-cabecera { align-items: stretch; flex-wrap: wrap; padding-top: 0; padding-bottom: 0; }
+.rt-pestanas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; margin-bottom: -1px; }
+.rt-cabecera .table-actions-horizontal { padding: 12px 0; }
 .rt-pestana {
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; margin-bottom: -1px;
-  border: 0; border-bottom: 3px solid transparent; background: transparent;
+  border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent;
   font-size: 14px; font-weight: 500; color: var(--color-text-secondary); cursor: pointer;
   transition: var(--aura-transicion);
 }

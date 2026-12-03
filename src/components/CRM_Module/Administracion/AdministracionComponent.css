@@ -933,3 +933,38 @@ form.modal-body > .modal-footer {
   z-index: 2;
   margin: 25px -25px 0;
 }
+
+/* Pestañas de Usuarios: datos y coste por hora */
+.pestanas-usuarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 30px;
+  background: var(--surface-color);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.pestana-usuarios {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+
+.pestana-usuarios:hover { color: var(--color-text); }
+.pestana-usuarios--activa { color: var(--color-text); border-bottom-color: var(--color-brand-yellow); font-weight: 600; }
+
+/* Coste por hora */
+.costes-hora-cuerpo {
+  flex: 1;
+  overflow: auto;
+  padding: 20px 30px;
+}

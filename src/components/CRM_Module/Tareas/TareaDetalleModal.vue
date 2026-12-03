@@ -10,7 +10,6 @@
           <span class="aura-modal-header__subtitulo">
             <span class="aura-dato"><span class="aura-dato__etiqueta">Tarea</span>#{{ tarea.id }}</span>
             <span v-if="tarea.estadoNombre" class="aura-dato"><span class="aura-dato__etiqueta">Estado</span>{{ formatearEstadoNombre(tarea.estadoNombre) }}</span>
-            <span v-if="tarea.fechaVencimiento" class="aura-dato"><span class="aura-dato__etiqueta">Vence</span>{{ formatearFecha(tarea.fechaVencimiento) }}</span>
           </span>
         </div>
         <button type="button" class="close-button" @click="cerrar" aria-label="Cerrar detalle de tarea">
@@ -18,163 +17,10 @@
         </button>
       </div>
       <div class="modal-body">
-          <!-- Descripción arriba, a todo el ancho -->
-          <div v-if="tarea.descripcion" class="titulo-descripcion-header">
-          <div class="campo-detalle descripcion-campo">
-            <label>Descripción</label>
-            <div class="valor-campo descripcion-completa" :class="{ 'descripcion-recortada': descripcionLarga && !descripcionExpandida }">{{ tarea.descripcion }}</div>
-            <button v-if="descripcionLarga" type="button" class="descripcion-toggle" :aria-expanded="descripcionExpandida" @click="descripcionExpandida = !descripcionExpandida">
-              {{ descripcionExpandida ? 'Ver menos' : 'Ver más' }}
-              <i class="fas" :class="descripcionExpandida ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-            </button>
-          </div>
-        </div>
-
         <div class="detalle-grid">
-          <!-- Información principal -->
-          <div class="info-section">
-            <div class="campo-detalle">
-              <label>Prioridad</label>
-              <span class="prioridad-badge" :class="`prioridad-${tarea.prioridad}`">
-                {{ getPrioridadTexto(tarea.prioridad) }}
-              </span>
-            </div>
-
-            <div class="campo-detalle" v-if="tarea.clienteRelacionadoNombre || tarea.clientePotencialNombre">
-              <label>Cliente</label>
-              <div class="cliente-info">
-                <i class="fas fa-user"></i>
-                {{ tarea.clienteRelacionadoNombre || tarea.clientePotencialNombre }}
-                <span v-if="tarea.clientePotencialNombre && !tarea.clienteRelacionadoNombre" class="potencial-tag" title="Cliente potencial (no registrado)">
-                  <i class="fas fa-user-clock"></i> Potencial
-                </span>
-              </div>
-            </div>
-
-            <div class="campo-detalle" v-if="tarea.clienteRelacionadoId">
-              <label>Punto de suministro (CUPS)</label>
-              <div class="cups-info">
-                <i class="fas fa-bolt"></i>
-                <span v-if="tarea.cups" class="cups-value">{{ tarea.cups }}</span>
-                <span v-else class="cups-general">GENERAL</span>
-              </div>
-            </div>
-
-            <div class="campo-detalle" v-if="workmeterActivo && cupsTrabajados.length">
-              <label>CUPS trabajados</label>
-              <ul class="cups-trabajados">
-                <li v-for="c in cupsTrabajados" :key="c.id">
-                  <span class="cups-value">{{ c.cups }}</span>
-                  <span class="cups-trabajado-meta">{{ c.usuarioNombre }} · {{ fechaCups(c.fecha) }}</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="campo-detalle">
-              <label>Asignado a</label>
-              <div class="usuario-info">
-                <i class="fas fa-user-circle"></i>
-                {{ tarea.usuarioAsignadoNombre }}
-              </div>
-            </div>
-
-            <div class="campo-detalle">
-              <label>Creado por</label>
-              <div class="usuario-info">
-                <i class="fas fa-user"></i>
-                {{ tarea.usuarioCreadorNombre }}
-              </div>
-            </div>
-
-            <div class="campo-detalle" v-if="tarea.fechaInicio">
-              <label>Fecha de inicio</label>
-              <div class="fecha-info">
-                <i class="fas fa-calendar-plus"></i>
-                {{ formatearFecha(tarea.fechaInicio) }}
-              </div>
-            </div>
-
-            <div class="campo-detalle" v-if="tarea.fechaVencimiento">
-              <label>Fecha de vencimiento</label>
-              <div class="fecha-info" :class="{ 'fecha-vencida': tarea.vencida }">
-                <i class="fas fa-calendar-alt"></i>
-                {{ formatearFecha(tarea.fechaVencimiento) }}
-              </div>
-            </div>
-
-            <div class="campo-detalle">
-              <label>Fecha de creación</label>
-              <div class="fecha-info">
-                <i class="fas fa-clock"></i>
-                {{ formatearFecha(tarea.fechaCreacion) }}
-              </div>
-            </div>
-
-            <!-- Información adicional (Movido desde panel derecho) -->
-            <div class="info-adicional-left">
-              <div class="campo-detalle" v-if="tarea.etiquetas">
-                <label>Etiquetas</label>
-                <div class="etiquetas-container">
-                  <span v-for="etiqueta in tarea.etiquetas.split(',')" :key="etiqueta.trim()" class="etiqueta-badge">
-                    {{ etiqueta.trim() }}
-                  </span>
-                </div>
-              </div>
-
-              <div class="campo-detalle" v-if="tarea.tiempoEstimado">
-                <label>Tiempo estimado</label>
-                <div class="tiempo-info">
-                  <i class="fas fa-clock"></i>
-                  {{ tarea.tiempoEstimado }} minutos
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Panel Derecho (Acciones y Comentarios) -->
-          <div class="right-panel">
-            <div class="adjuntos-panel-right">
-              <div class="adjuntos-panel-header">
-                <label class="section-label"><i class="fas fa-paperclip"></i> Adjuntos de la tarea</label>
-                <span class="adjuntos-total" v-if="adjuntosDirectos.length > 0">{{ adjuntosDirectos.length }}</span>
-              </div>
-
-              <div v-if="adjuntosDirectos.length === 0" class="adjuntos-empty">
-                Sin archivos adjuntos
-              </div>
-
-              <div
-                v-else
-                ref="adjuntosLista"
-                class="adjuntos-panel-lista"
-                :class="{ 'adjuntos-colapsados': !adjuntosExpandidos }"
-              >
-                <button
-                  v-for="adj in adjuntosDirectos"
-                  :key="adj.id"
-                  type="button"
-                  class="adjunto-chip"
-                  :disabled="adjuntoDescargandoId === adj.id"
-                  @click="descargarAdjunto(adj)"
-                  :title="adj.nombreArchivo || 'archivo'"
-                >
-                  <i v-if="adjuntoDescargandoId !== adj.id" :class="getIconoAdjunto(adj.nombreArchivo)"></i>
-                  <i v-else class="fas fa-spinner fa-spin"></i>
-                  <span class="adj-nombre">{{ adj.nombreArchivo }}</span>
-                </button>
-              </div>
-
-              <div v-if="adjuntosDirectos.length > adjuntosVisiblesColapsado" class="adjuntos-panel-footer">
-                <button type="button" class="btn-adjuntos-toggle" @click="toggleAdjuntosPanel">
-                  <i :class="adjuntosExpandidos ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
-                  {{ adjuntosExpandidos ? 'Ver menos' : `Ver todos (+${adjuntosRestantes})` }}
-                </button>
-                <span class="adjuntos-counter">Mostrando {{ adjuntosMostrando }} de {{ adjuntosDirectos.length }}</span>
-              </div>
-            </div>
-
-            <div class="acciones-bar">
+          <!-- Contenido: lo que se lee y se trabaja -->
+          <div class="panel-principal">
+            <div v-if="cambioEstado" class="acciones-bar">
               <!-- Actions Row: Status Badge, Change Status Selector, Buttons -->
               <div class="acciones-row-horizontal">
                 <!-- Estado Actual -->
@@ -204,10 +50,6 @@
                   <i class="fas fa-check-circle"></i>
                   <span>Completar</span>
                 </button>
-                <button class="btn-action-compact task-action-control btn-auditoria-compact" @click="abrirAuditoria" title="Ver historial de cambios">
-                  <i class="fas fa-history"></i>
-                  <span>Auditoría</span>
-                </button>
               </div>
 
                <!-- Motivo Cambio Estado (si se selecciona un nuevo estado) -->
@@ -232,7 +74,7 @@
                   </div>
                   <div class="estado-cambio-acciones">
                     <button type="button" class="btn-cancelar-cambio-estado" @click="cancelarCambioEstado">
-                      <i class="fas fa-times"></i> Cancelar
+                      Cancelar
                     </button>
                     <button
                       type="button"
@@ -240,7 +82,7 @@
                       @click="aplicarCambioEstado"
                       :disabled="!puedeAplicarCambio || guardando"
                     >
-                      <i class="fas fa-check"></i> Aplicar cambio
+                      Aplicar cambio
                     </button>
                   </div>
               </div>
@@ -274,7 +116,6 @@
                 </div>
                 <div class="modal-footer-confirmacion">
                   <button type="button" class="btn btn-cancelar" @click="cerrarConfirmacion">
-                    <i class="fas fa-times"></i>
                     Cancelar
                   </button>
                   <button 
@@ -283,14 +124,26 @@
                     @click.prevent="completarConComentario"
                     :disabled="comentarioCompletacion.trim().length === 0 || completandoTarea"
                   >
-                    <i :class="completandoTarea ? 'fas fa-spinner fa-spin' : 'fas fa-check'"></i>
+                    <i v-if="completandoTarea" class="fas fa-spinner fa-spin"></i>
                     {{ completandoTarea ? 'Procesando...' : 'Confirmar' }}
                   </button>
                 </div>
               </div>
             </div>
 
-            <!-- Sección de Comentarios (Movida a la derecha) -->
+            <!-- Descripción -->
+            <div v-if="tarea.descripcion" class="titulo-descripcion-header">
+            <div class="campo-detalle descripcion-campo">
+              <label>Descripción</label>
+              <div class="valor-campo descripcion-completa" :class="{ 'descripcion-recortada': descripcionLarga && !descripcionExpandida }">{{ tarea.descripcion }}</div>
+              <button v-if="descripcionLarga" type="button" class="descripcion-toggle" :aria-expanded="descripcionExpandida" @click="descripcionExpandida = !descripcionExpandida">
+                {{ descripcionExpandida ? 'Ver menos' : 'Ver más' }}
+                <i class="fas" :class="descripcionExpandida ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              </button>
+            </div>
+          </div>
+
+            <!-- Comentarios -->
             <div class="comentarios-section-right">
               <label class="section-label"><i class="fas fa-comments"></i> Comentarios</label>
               
@@ -437,10 +290,10 @@
                     ></textarea>
                     <div class="comentario-edicion-actions">
                       <button class="btn-guardar-edicion" @click="guardarEdicionComentario(comentario)">
-                        <i class="fas fa-check"></i> Guardar
+                        Guardar
                       </button>
                       <button class="btn-cancelar-edicion" @click="cancelarEdicionComentario">
-                        <i class="fas fa-times"></i> Cancelar
+                        Cancelar
                       </button>
                     </div>
                   </div>
@@ -481,23 +334,183 @@
               </div>
             </div>
           </div>
+
+          <!-- Datos de la tarea, por grupos -->
+          <div class="info-section">
+            <div class="datos-grupo">
+              <div class="campo-detalle">
+                <label>Prioridad</label>
+                <span class="prioridad-badge" :class="`prioridad-${tarea.prioridad}`">
+                  {{ getPrioridadTexto(tarea.prioridad) }}
+                </span>
+              </div>
+
+              <div class="campo-detalle" v-if="tarea.clienteRelacionadoNombre || tarea.clientePotencialNombre">
+                <label>Cliente</label>
+                <div class="cliente-info">
+                  <i class="fas fa-user"></i>
+                  {{ tarea.clienteRelacionadoNombre || tarea.clientePotencialNombre }}
+                  <span v-if="tarea.clientePotencialNombre && !tarea.clienteRelacionadoNombre" class="potencial-tag" title="Cliente potencial (no registrado)">
+                    <i class="fas fa-user-clock"></i> Potencial
+                  </span>
+                  <span v-if="tarea.clientePotencialCif && !tarea.clienteRelacionadoNombre" class="potencial-cif">CIF {{ tarea.clientePotencialCif }}</span>
+                </div>
+              </div>
+
+              <div class="campo-detalle campo-apilado" v-if="tarea.clienteRelacionadoId">
+                <label>Punto de suministro (CUPS)</label>
+                <div class="cups-info">
+                  <i class="fas fa-bolt"></i>
+                  <span v-if="tarea.cups" class="cups-value">{{ tarea.cups }}</span>
+                  <span v-else class="cups-general">GENERAL</span>
+                </div>
+              </div>
+
+              <div class="campo-detalle campo-apilado" v-if="workmeterActivo && cupsTrabajados.length">
+                <label>CUPS trabajados</label>
+                <ul class="cups-trabajados">
+                  <li v-for="c in cupsTrabajados" :key="c.id">
+                    <span class="cups-value">{{ c.cups }}</span>
+                    <span class="cups-trabajado-meta">{{ c.usuarioNombre }} · {{ fechaCups(c.fecha) }}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="datos-grupo">
+              <!-- El trabajo continuo es de todos: no hay persona asignada que enseñar -->
+              <div v-if="tarea.usuarioAsignadoNombre || tarea.tipoSubcategoria !== 'GENERAL'" class="campo-detalle">
+                <label>Asignado a</label>
+                <div class="usuario-info">
+                  <i class="fas fa-user-circle"></i>
+                  {{ tarea.usuarioAsignadoNombre }}
+                </div>
+              </div>
+
+              <div class="campo-detalle">
+                <label>Creado por</label>
+                <div class="usuario-info">
+                  <i class="fas fa-user"></i>
+                  {{ tarea.usuarioCreadorNombre }}
+                </div>
+              </div>
+            </div>
+
+            <div class="datos-grupo">
+              <div class="campo-detalle" v-if="tarea.fechaInicio">
+                <label>Inicio</label>
+                <div class="fecha-info">
+                  <i class="fas fa-calendar-plus"></i>
+                  {{ formatearFecha(tarea.fechaInicio) }}
+                </div>
+              </div>
+
+              <div class="campo-detalle" v-if="tarea.fechaVencimiento">
+                <label>Vencimiento</label>
+                <div class="fecha-info" :class="{ 'fecha-vencida': tarea.vencida }">
+                  <i class="fas fa-calendar-alt"></i>
+                  {{ formatearFecha(tarea.fechaVencimiento) }}
+                </div>
+              </div>
+
+              <div class="campo-detalle">
+                <label>Creación</label>
+                <div class="fecha-info">
+                  <i class="fas fa-clock"></i>
+                  {{ formatearFecha(tarea.fechaCreacion) }}
+                </div>
+              </div>
+            </div>
+
+            <div class="datos-grupo" v-if="workmeterActivo && tiempoPorMeses.length">
+              <div class="campo-detalle campo-apilado">
+                <label>Tiempo trabajado</label>
+                <div class="tiempo-info">
+                  <i class="fas fa-stopwatch"></i>
+                  {{ formatearDuracion(tiempoAcumulado) }} acumulado
+                </div>
+                <ul class="tiempo-meses">
+                  <li v-for="m in tiempoPorMeses" :key="m.mes">
+                    <span>{{ nombreMes(m.mes) }}</span>
+                    <span class="tiempo-meses__valor">{{ formatearDuracion(m.segundos) }}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="datos-grupo">
+              <div class="adjuntos-lateral">
+                <div class="adjuntos-panel-header">
+                  <label class="section-label"><i class="fas fa-paperclip"></i> Adjuntos de la tarea</label>
+                  <span class="adjuntos-total" v-if="adjuntosDirectos.length > 0">{{ adjuntosDirectos.length }}</span>
+                </div>
+
+                <div v-if="adjuntosDirectos.length === 0" class="adjuntos-empty">
+                  Sin archivos adjuntos
+                </div>
+
+                <div v-else class="adjuntos-panel-lista">
+                  <button
+                    v-for="adj in adjuntosDirectos"
+                    :key="adj.id"
+                    type="button"
+                    class="adjunto-chip"
+                    :disabled="adjuntoDescargandoId === adj.id"
+                    @click="descargarAdjunto(adj)"
+                    :title="adj.nombreArchivo || 'archivo'"
+                  >
+                    <i v-if="adjuntoDescargandoId !== adj.id" :class="getIconoAdjunto(adj.nombreArchivo)"></i>
+                    <i v-else class="fas fa-spinner fa-spin"></i>
+                    <span class="adj-nombre">{{ adj.nombreArchivo }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sin etiquetas ni tiempo estimado el grupo queda vacío y no se dibuja -->
+            <div class="datos-grupo">
+              <div class="campo-detalle campo-apilado" v-if="tarea.etiquetas">
+                <label>Etiquetas</label>
+                <div class="etiquetas-container">
+                  <span v-for="etiqueta in tarea.etiquetas.split(',')" :key="etiqueta.trim()" class="etiqueta-badge">
+                    {{ etiqueta.trim() }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="campo-detalle" v-if="tarea.tiempoEstimado">
+                <label>Tiempo estimado</label>
+                <div class="tiempo-info">
+                  <i class="fas fa-clock"></i>
+                  {{ tarea.tiempoEstimado }} minutos
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- Footer del modal -->
       <div class="modal-footer">
         <div class="footer-info">
+          <!-- El historial va junto a la fecha del último cambio: los dos hablan de lo que le ha pasado a la tarea -->
+          <button type="button" class="btn-action-compact task-action-control btn-auditoria-compact" @click="abrirAuditoria" title="Ver historial de cambios">
+            <i class="fas fa-history"></i>
+            <span>Auditoría</span>
+          </button>
           <span class="fecha-actualizacion">
             Última actualización: {{ formatearFecha(tarea.fechaActualizacion || tarea.fechaCreacion) }}
           </span>
         </div>
         <div class="footer-actions">
+          <button v-if="puedeEliminar" type="button" class="btn btn-danger-soft" @click="$emit('eliminar', tarea)">
+            <i class="fas fa-trash"></i>
+            Eliminar
+          </button>
           <button type="button" class="btn btn-secondary" @click="cerrar">
-            <i class="fas fa-times"></i>
             Cerrar
           </button>
           <button v-if="puedeEditarTarea" type="button" class="btn btn-primary" @click="editarTarea">
-            <i class="fas fa-edit"></i>
             Editar tarea
           </button>
         </div>
@@ -523,13 +536,14 @@ import { colorTextoSobre } from '@/utils/colores'
 import TareaAuditoriaModal from './TareaAuditoriaModal.vue'
 import tareasApi from '@/services/tareasApi'
 import { WORKMETER_ACTIVO } from '@/config/workmeter'
+import { formatearDuracion, nombreMes } from '@/utils/tiempoTareas'
 
 export default {
   name: 'TareaDetalleModal',
   components: {
     TareaAuditoriaModal
   },
-  emits: ['actualizar', 'cambiarEstado', 'completarConComentario', 'completar-con-comentario', 'comentario-creado', 'cerrar', 'update:value'],
+  emits: ['actualizar', 'cambiarEstado', 'completarConComentario', 'completar-con-comentario', 'comentario-creado', 'eliminar', 'cerrar', 'update:value'],
   props: {
     value: {
       type: Boolean,
@@ -538,6 +552,10 @@ export default {
     tarea: {
       type: Object,
       required: true
+    },
+    puedeEliminar: {
+      type: Boolean,
+      default: false
     },
     estados: {
       type: Array,
@@ -559,6 +577,7 @@ export default {
     return {
       workmeterActivo: WORKMETER_ACTIVO,
       cupsTrabajados: [],
+      tiempoPorMeses: [],
       descripcionExpandida: false,
       estadoSeleccionado: null,
       comentarioCambioEstado: '',
@@ -576,9 +595,6 @@ export default {
       comentarioEditando: null,
       textoComentarioEditando: '',
       adjuntosDirectos: [],
-      adjuntosExpandidos: false,
-      adjuntosVisiblesColapsado: 4,
-      onResizeAdjuntos: null,
       adjuntoDescargandoId: null,
       mencionDropdownStyle: {},
       mencionContexto: 'nuevo',
@@ -593,6 +609,9 @@ export default {
     }
   },
   computed: {
+    tiempoAcumulado() {
+      return this.tiempoPorMeses.reduce((suma, m) => suma + m.segundos, 0)
+    },
     // Más de ~6 líneas: se recorta y se ofrece «Ver más» (así no quita sitio a los comentarios)
     descripcionLarga() {
       const texto = (this.tarea && this.tarea.descripcion) || ''
@@ -642,15 +661,6 @@ export default {
       }
       // Siempre requerir comentario para cualquier cambio de estado
       return this.comentarioCambioEstado.trim().length > 0
-    },
-    adjuntosMostrando() {
-      if (!Array.isArray(this.adjuntosDirectos)) return 0
-      if (this.adjuntosExpandidos) return this.adjuntosDirectos.length
-      return Math.min(this.adjuntosVisiblesColapsado, this.adjuntosDirectos.length)
-    },
-    adjuntosRestantes() {
-      if (!Array.isArray(this.adjuntosDirectos)) return 0
-      return Math.max(this.adjuntosDirectos.length - this.adjuntosVisiblesColapsado, 0)
     }
   },
   watch: {
@@ -665,13 +675,12 @@ export default {
           this.esEstadoBloqueado = false
           this.nuevoComentario = ''
           this.archivosSeleccionados = []
-          this.adjuntosExpandidos = false
           // Cargar comentarios
           this.$nextTick(() => {
             this.cargarComentarios()
             this.cargarAdjuntosDirectos()
             this.cargarCupsTrabajados()
-            this.recalcularAdjuntosVisiblesColapsado()
+            this.cargarTiempoPorMeses()
           })
         }
       },
@@ -683,7 +692,6 @@ export default {
         if (newTarea && newTarea.id && this.value) {
           // Resetear el selector al abrir nueva tarea
           this.estadoSeleccionado = null
-          this.adjuntosExpandidos = false
           
           // Si la tarea cambió (no solo se actualizó), recargar comentarios
           if (!oldTarea || oldTarea.id !== newTarea.id) {
@@ -691,19 +699,13 @@ export default {
               this.cargarComentarios()
               this.cargarAdjuntosDirectos()
             this.cargarCupsTrabajados()
-              this.recalcularAdjuntosVisiblesColapsado()
+            this.cargarTiempoPorMeses()
             })
           }
         }
       },
       immediate: true,
       deep: false
-    },
-
-    adjuntosDirectos() {
-      this.$nextTick(() => {
-        this.recalcularAdjuntosVisiblesColapsado()
-      })
     }
   },
   mounted() {
@@ -712,52 +714,11 @@ export default {
       this.cargarComentarios()
       this.cargarAdjuntosDirectos()
             this.cargarCupsTrabajados()
-    }
-
-    this.onResizeAdjuntos = () => {
-      this.recalcularAdjuntosVisiblesColapsado()
-    }
-    window.addEventListener('resize', this.onResizeAdjuntos)
-  },
-  beforeUnmount() {
-    if (this.onResizeAdjuntos) {
-      window.removeEventListener('resize', this.onResizeAdjuntos)
-      this.onResizeAdjuntos = null
+            this.cargarTiempoPorMeses()
     }
   },
   methods: {
     colorTextoSobre,
-    toggleAdjuntosPanel() {
-      this.adjuntosExpandidos = !this.adjuntosExpandidos
-      this.$nextTick(() => {
-        this.recalcularAdjuntosVisiblesColapsado()
-      })
-    },
-
-    recalcularAdjuntosVisiblesColapsado() {
-      const lista = this.$refs.adjuntosLista
-      if (!lista || !Array.isArray(this.adjuntosDirectos) || this.adjuntosDirectos.length === 0) {
-        this.adjuntosVisiblesColapsado = 4
-        return
-      }
-
-      const chips = lista.querySelectorAll('.adjunto-chip')
-      if (!chips || chips.length === 0) {
-        this.adjuntosVisiblesColapsado = 4
-        return
-      }
-
-      const primeraFilaTop = chips[0].offsetTop
-      let visiblesPrimeraFila = 0
-
-      for (let i = 0; i < chips.length; i += 1) {
-        if (chips[i].offsetTop !== primeraFilaTop) break
-        visiblesPrimeraFila += 1
-      }
-
-      this.adjuntosVisiblesColapsado = Math.max(visiblesPrimeraFila, 1)
-    },
-
     getIconoAdjunto(nombreArchivo) {
       const nombre = (nombreArchivo || '').toLowerCase()
       if (nombre.match(/\.(png|jpg|jpeg|gif|webp|svg)$/)) return 'fas fa-file-image'
@@ -958,6 +919,22 @@ export default {
         })
       } else {
         this.mencionDropdown.visible = false
+      }
+    },
+
+    formatearDuracion,
+    nombreMes,
+
+    async cargarTiempoPorMeses() {
+      this.tiempoPorMeses = []
+      const id = this.tarea?.id
+      if (!WORKMETER_ACTIVO || !id) return
+      try {
+        const data = await tareasApi.tiempoPorMeses(id)
+        // Si mientras tanto se ha abierto otra tarea, esta respuesta ya no vale
+        if (this.tarea?.id === id) this.tiempoPorMeses = Array.isArray(data) ? data : []
+      } catch (e) {
+        this.tiempoPorMeses = []
       }
     },
 

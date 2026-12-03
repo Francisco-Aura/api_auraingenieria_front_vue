@@ -1,0 +1,59 @@
+/* Dashboard: tabla de tiempo por mes (clientes y actividades internas) */
+.tmes {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.tmes-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+.tmes-cabecera h3 { display: flex; align-items: center; gap: 8px; margin: 0; color: #1f2937; font-size: 1.1rem; font-weight: 700; }
+.tmes-cabecera h3 i { color: #6366f1; }
+.tmes-periodo { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-secondary); font-size: 0.8rem; }
+.tmes-periodo select { width: 170px; height: 34px; }
+.tmes-filtro { width: 200px; height: 34px; }
+.tmes-primero { margin-left: auto; }
+.tmes-buscar { flex: 1; min-width: 160px; height: 34px; }
+.tmes-aviso { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+.tmes-desglose { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 0.8rem; }
+.tmes-botones { display: inline-flex; overflow: hidden; border: 1px solid var(--border-color); border-radius: 8px; }
+.tmes-botones button { height: 32px; padding: 0 14px; font: inherit; font-weight: 600; color: var(--text-secondary); background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+.tmes-botones button.tmes-activo { color: #1b2633; background: var(--color-brand-yellow-hex); }
+.tmes-botones button:focus-visible { outline: 2px solid var(--color-brand-yellow-hex); outline-offset: -4px; }
+
+.tmes-tabla { overflow-x: auto; }
+.tmes-tabla table { width: 100%; margin: 0; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.tmes-tabla th,
+.tmes-tabla td { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-color); background: transparent; color: var(--text-primary); }
+.tmes-tabla th:first-child { text-align: left; }
+.tmes-tabla tr { background: transparent; }
+.tmes-tabla thead th { color: var(--text-secondary); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.tmes-tabla tbody th { font-weight: 600; }
+.tmes-tabla td.tmes-vacio { color: var(--text-secondary); }
+.tmes-tabla .tmes-total { font-weight: 700; }
+.tmes-tabla tfoot th,
+.tmes-tabla tfoot td { font-weight: 700; border-bottom: 0; }
+
+/* Clientes: cada fila se abre para ver quién o en qué */
+.tmes-abrir { display: inline-flex; align-items: center; gap: 8px; padding: 0; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; cursor: pointer; }
+.tmes-abrir i { width: 12px; font-size: 0.7rem; color: var(--text-secondary); }
+.tmes-abrir:focus-visible { outline: 2px solid var(--color-brand-yellow-hex); outline-offset: 2px; }
+.tmes-tabla tbody tr.tmes-detalle th { padding-left: 32px; font-weight: 400; color: var(--text-secondary); }
+.tmes-tabla tbody tr.tmes-detalle td { color: var(--text-secondary); }
+.tmes-tabla tbody th .tmes-potencial { margin-left: 8px; font-size: 0.72rem; font-weight: 500; color: var(--text-secondary); }
+
+/* Actividades internas, bajo el total de clientes */
+.tmes-tabla tfoot tr.tmes-internas th,
+.tmes-tabla tfoot tr.tmes-internas td { border-top: 2px solid var(--border-color); }
+.tmes-tabla tfoot tr.tmes-actividad th,
+.tmes-tabla tfoot tr.tmes-actividad td { font-weight: 400; border-top: 1px solid var(--border-color); }
+.tmes-tabla tfoot tr.tmes-actividad th { padding-left: 32px; }
+.tmes-tabla tfoot tr.tmes-actividad .tmes-abrir { font-weight: 500; }
+.tmes-tabla tfoot tr.tmes-persona th,
+.tmes-tabla tfoot tr.tmes-persona td { font-weight: 400; color: var(--text-secondary); }
+.tmes-tabla tfoot tr.tmes-persona th { padding-left: 62px; }
+
+@media (max-width: 700px) {
+  .tmes-filtro,
+  .tmes-buscar { flex: none; width: 100%; }
+  .tmes-primero { margin-left: 0; }
+}

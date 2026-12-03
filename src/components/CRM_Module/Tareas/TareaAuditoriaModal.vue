@@ -279,7 +279,6 @@
       <!-- Footer -->
       <div class="modal-footer">
         <button class="btn btn-secondary" @click="cerrar">
-          <i class="fas fa-times"></i>
           Cerrar
         </button>
         <button class="btn btn-primary" @click="exportarAuditoria">

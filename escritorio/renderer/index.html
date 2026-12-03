@@ -17,11 +17,11 @@
         <button class="mini-info" id="mini-info" title="Cambiar de tarea" aria-label="Cambiar de tarea" aria-expanded="false">
           <span class="mini-titulo" id="mini-titulo">Sin tareas pendientes</span>
           <span id="mini-prio" hidden></span>
-          <span class="chip-atencion" id="mini-atencion" hidden>Sin tarea</span>
+          <span class="chip-atencion" id="mini-atencion" hidden>En pausa</span>
           <span class="chip-offline" id="mini-offline" hidden></span>
           <span class="mini-flecha" aria-hidden="true">▾</span>
         </button>
-        <button class="icono" id="mini-llamada" title="Llamada: pausa la tarea y cuenta la llamada" aria-label="Llamada">☎</button>
+        <button class="icono" id="mini-llamada" title="Llamada: pausa la tarea y cuenta la llamada" aria-label="Llamada"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button>
         <span class="mini-sep" aria-hidden="true"></span>
         <button class="icono icono-anclar" id="mini-anclar" aria-pressed="true" title="Anclado a la esquina inferior derecha" aria-label="Anclar o soltar el widget"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg></button>      </div>
       <div class="mini-fila">
@@ -54,6 +54,14 @@
         <input class="ml-menu-buscar" id="ml-menu-buscar" type="search" autocomplete="off" spellcheck="false"
           placeholder="Escribe para filtrar…" aria-label="Filtrar las opciones">
         <div class="ml-menu-lista" id="ml-menu-lista" role="listbox"></div>
+      </div>
+      <!-- Dentro de un grupo: cabecera con el botón de volver, aparte de la lista para que no parezca un cliente más -->
+      <div class="ml-cabecera" id="ml-cabecera" hidden>
+        <button class="ml-volver" id="ml-volver" type="button" title="Volver a las tareas (Esc)" aria-label="Volver a las tareas">←</button>
+        <span class="ml-texto">
+          <span class="ml-cabecera-titulo" id="ml-cabecera-titulo"></span>
+          <span class="ml-detalle" id="ml-cabecera-detalle"></span>
+        </span>
       </div>
       <ul class="ml-filas" id="ml-filas"></ul>
       <div class="ml-pie">

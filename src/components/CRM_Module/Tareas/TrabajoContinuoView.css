@@ -1,0 +1,80 @@
+/* Trabajo continuo: categorías y sus tipos de trabajo a la izquierda, clientes a la derecha */
+.continuo {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.continuo-tipos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--border-color);
+}
+
+.continuo-categoria,
+.continuo-tipo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.continuo-categoria { min-height: 38px; padding: 6px 10px; font-weight: 700; font-size: 0.9rem; }
+.continuo-categoria--todos { padding-left: 30px; }
+/* Los tipos cuelgan de su categoría: más adentro, más finos y con una guía vertical */
+.continuo-grupo { flex: none; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border-color); padding-top: 4px; }
+.continuo-tipo { position: relative; min-height: 30px; width: calc(100% - 18px); margin-left: 18px; padding: 3px 10px; font-size: 0.85rem; font-weight: 500; }
+.continuo-tipo::before { content: ''; position: absolute; left: -7px; top: -2px; bottom: -2px; width: 2px; background: var(--border-color); }
+.continuo-categoria:hover,
+.continuo-tipo:hover { background: rgba(var(--color-brand-yellow-rgb), 0.1); }
+.continuo-categoria:focus-visible,
+.continuo-tipo:focus-visible { outline: 2px solid var(--color-brand-yellow-hex); outline-offset: 1px; }
+.continuo-activo { background: rgba(var(--color-brand-yellow-rgb), 0.16); border-color: var(--color-brand-yellow-hex); }
+.continuo-flecha { flex: none; width: 12px; font-size: 0.7rem; color: var(--text-secondary); }
+.continuo-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continuo-dato { flex: none; font-size: 0.76rem; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+.continuo-lista { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.continuo-lista > .table-responsive { flex: 1; min-height: 0; overflow: auto; border-radius: 0; }
+.continuo-pie { padding: 8px 15px; border-top: 1px solid var(--border-color); background: var(--surface-color); font-size: 0.8rem; color: var(--text-secondary); }
+
+/* Una línea por cliente */
+.tabla-continuo th { padding-top: 6px; padding-bottom: 6px; }
+.tabla-continuo td { height: 30px; padding-top: 3px; padding-bottom: 3px; font-size: 0.88rem; }
+.tabla-continuo .action-buttons .btn-icon:not(#aura-tabla) { width: 30px !important; height: 30px !important; }
+
+.continuo-filtros {
+  display: flex;
+  gap: 10px;
+  padding: 10px 15px;
+}
+.continuo-filtros .continuo-buscar { flex: 1; min-width: 0; height: 34px; }
+
+.continuo-col-cliente { width: 70%; }
+.continuo-col-segundosMes,
+.continuo-col-segundos { width: 15%; white-space: nowrap; }
+.continuo-col-tipo { width: 70%; }
+.continuo-leyenda { flex: none; padding: 0 10px; text-align: right; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+
+.continuo-cliente { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.continuo-cliente__nombre,
+.continuo-cliente__detalle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continuo-cliente__nombre { flex: 0 1 auto; }
+.continuo-cliente__detalle { flex: 0 100 auto; min-width: 0; font-size: 0.76rem; color: var(--text-secondary); }
+.continuo-bloqueada { flex: none; font-size: 0.75rem; font-weight: 600; color: #b91c1c; }
+
+@media (max-width: 900px) {
+  .continuo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .continuo-tipos { max-height: 220px; border-right: 0; border-bottom: 1px solid var(--border-color); }
+}

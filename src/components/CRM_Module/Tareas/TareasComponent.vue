@@ -9,12 +9,18 @@
     <!-- Panel de tareas con tabla mejorada -->
     <div class="card table-panel">
       <div class="table-header">
-        <h3 class="table-title">Gestión de Tareas</h3>
+        <!-- El título de la pantalla ya está en la barra de arriba. El calendario va en su propio recuadro: no es otra lista de tareas -->
         <div class="vista-toggle">
-          <button class="btn-view-toggle" :class="{ active: vistaActual === 'tabla' }" @click="vistaActual = 'tabla'" title="Vista tabla">
+          <button class="btn-view-toggle" :class="{ active: vistaActual === 'tabla' }" @click="vistaActual = 'tabla'" :title="workmeterActivo ? 'Tareas que se completan' : 'Vista tabla'">
             <i class="fas fa-table"></i>
-            <span>Tabla</span>
+            <span>{{ workmeterActivo ? 'Tareas' : 'Tabla' }}</span>
           </button>
+          <button v-if="workmeterActivo" class="btn-view-toggle" :class="{ active: vistaActual === 'continuo' }" @click="vistaActual = 'continuo'" title="Trabajo sin fin (llamadas, incidencias…), por tipo y cliente">
+            <i class="fas fa-infinity"></i>
+            <span>Trabajo continuo</span>
+          </button>
+        </div>
+        <div class="vista-toggle">
           <button class="btn-view-toggle" :class="{ active: vistaActual === 'calendario' }" @click="vistaActual = 'calendario'" title="Vista calendario">
             <i class="fas fa-calendar-alt"></i>
             <span>Calendario</span>
@@ -25,7 +31,7 @@
             <i :class="cargando ? 'fas fa-spinner fa-spin' : 'fas fa-sync-alt'"></i>
             <span>Actualizar</span>
           </button>
-          <button v-if="vistaActual === 'tabla'" class="btn btn-export btn-excel" @click="exportarExcel" title="Exportar a Excel">
+          <button v-if="vistaActual !== 'calendario'" class="btn btn-export btn-excel" @click="exportarExcel" title="Exportar a Excel">
             <i class="fas fa-file-download"></i>
             <span>Excel</span>
           </button>
@@ -35,13 +41,25 @@
             <i :class="mostrarCompletadas ? 'fas fa-tasks' : 'fas fa-check-circle'"></i>
             <span>{{ mostrarCompletadas ? 'Ver pendientes' : 'Ver completadas' }}</span>
           </button>
-          <button class="btn btn-create" @click="abrirModalCrearTarea" title="Crear nueva tarea">
+          <!-- En «Trabajo continuo» no: lo creado desde aquí aparecería en «Tareas» -->
+          <button v-if="vistaActual !== 'continuo'" class="btn btn-create" @click="abrirModalCrearTarea" title="Crear nueva tarea">
             <i class="fas fa-plus-circle"></i>
             <span>Crear tarea</span>
           </button>
         </div>
       </div>
 
+      <TrabajoContinuoView
+        v-if="vistaActual === 'continuo'"
+        ref="continuo"
+        :filas="filasContinuas"
+        :formatear-tiempo="formatearTiempo"
+        :cargando="cargando"
+        @ver-detalle="handleVerDetalle"
+        @fijar="toggleFijada"
+      />
+
+      <template v-else>
       <div class="table-responsive" v-desborde-tabla>
         <table v-if="vistaActual === 'tabla'" class="data-table data-table--acciones-fijas data-table--compacta" :class="{ 'tabla-sin-tiempo': !workmeterActivo }">
           <thead>
@@ -252,7 +270,7 @@
                   <span class="cliente-nombre-truncate">
                     <i class="fas fa-user-circle"></i>
                     {{ tarea.clienteRelacionadoNombre || tarea.clientePotencialNombre }}
-                    <span v-if="tarea.clientePotencialNombre && !tarea.clienteRelacionadoNombre" class="potencial-badge" title="Cliente potencial (no registrado)">
+                    <span v-if="tarea.clientePotencialNombre && !tarea.clienteRelacionadoNombre" class="potencial-badge" :title="tarea.clientePotencialCif ? `Cliente potencial · CIF ${tarea.clientePotencialCif}` : 'Cliente potencial (no registrado)'">
                       <i class="fas fa-user-clock"></i>
                     </span>
                   </span>
@@ -341,7 +359,7 @@
               <td :colspan="workmeterActivo ? 9 : 8" class="text-center py-4">
                 <div class="empty-state">
                   <i class="fas fa-search fa-3x text-muted"></i>
-                  <p class="mt-3">{{ tareas.length === 0 ? 'No hay tareas. ¡Crea una nueva!' : 'No se encontraron tareas que coincidan con los filtros' }}</p>
+                  <p class="mt-3">{{ hayTareasDeTabla ? 'No se encontraron tareas que coincidan con los filtros' : 'No hay tareas. ¡Crea una nueva!' }}</p>
                 </div>
               </td>
             </tr>
@@ -356,6 +374,7 @@
           @nueva-tarea="crearTareaEnFecha"
         />
       </div>
+      </template>
 
       <!-- Paginación -->
       <div v-if="vistaActual === 'tabla'" class="pagination-controls">
@@ -417,7 +436,9 @@
       :estados="estados"
       :cambio-estado="false"
       :guardando="cambiandoEstadoTarea"
+      :puede-eliminar="puedeEliminarEnDetalle"
       @actualizar="handleActualizarTarea"
+      @eliminar="handleEliminarDesdeDetalle"
       @cambiar-estado="handleCambiarEstado"
       @completar-con-comentario="handleCompletarConComentario"
       @cerrar="cerrarModalDetalle"
@@ -462,7 +483,7 @@
         <div class="popover-tarea__pie">
           <button type="button" class="btn btn-secondary" @click="cerrarPopover">Cancelar</button>
           <button type="button" class="btn btn-primary" :disabled="!puedeEnviarPopover || cambiandoEstadoTarea" @click="confirmarPopover">
-            <i :class="cambiandoEstadoTarea ? 'fas fa-spinner fa-spin' : 'fas fa-check'"></i>
+            <i v-if="cambiandoEstadoTarea" class="fas fa-spinner fa-spin"></i>
             {{ { completar: 'Completar', reabrir: 'Reabrir' }[popover.tipo] || 'Aplicar' }}
           </button>
         </div>
@@ -503,6 +524,8 @@ import TareaDetalleModal from './TareaDetalleModal.vue'
 import EstadisticasTareasComponent from './EstadisticasTareasComponent.vue'
 import TareaModalCorporativo from './TareaModalCorporativo.vue'
 import TareasCalendarioView from './TareasCalendarioView.vue'
+import TrabajoContinuoView from './TrabajoContinuoView.vue'
+import { formatearDuracion, inicioDeMes } from '@/utils/tiempoTareas'
 import Spinner from '@/components/SpinnerComponent.vue'
 import { cargarExcelJS, descargarLibroExcel } from '@/utils/excel'
 import { fechaLocalISO, fechaES } from '@/utils/fechas'
@@ -520,6 +543,7 @@ export default {
     EstadisticasTareasComponent,
     TareaModalCorporativo,
     TareasCalendarioView,
+    TrabajoContinuoView,
     Spinner
   },
   data() {
@@ -581,7 +605,8 @@ export default {
       },
 
       // Vistas
-      vistaActual: this.$route.query.vista === 'calendario' ? 'calendario' : 'tabla',
+      vistaActual: this.$route.query.vista === 'calendario' ? 'calendario'
+        : (this.$route.query.vista === 'continuo' && WORKMETER_ACTIVO ? 'continuo' : 'tabla'),
 
       // Estado de guardado
       guardandoTarea: false,
@@ -613,6 +638,33 @@ export default {
     esAdmin() {
       const usuario = JSON.parse(localStorage.getItem('usuario') || '{}')
       return usuario && usuario.nivelAcceso === 1
+    },
+
+    // Trabajo sin fin: tiene su propia pestaña y no sale en la tabla de tareas
+    filasContinuas() {
+      return this.tareas.filter(t => this.esTrabajoContinuo(t)).map(t => ({
+        id: t.id,
+        tarea: t,
+        cliente: t.clienteRelacionadoNombre || t.clientePotencialNombre || '',
+        tipoClave: `${t.categoriaId}:${t.subcategoriaId}`,
+        tipo: t.subcategoriaNombre || 'Sin tipo',
+        categoria: t.categoriaNombre || '',
+        interna: !!t.actividadInterna,
+        segundos: this.segundosTarea(t),
+        segundosMes: this.segundosMesTarea(t),
+        enCurso: this.tareaEnCurso(t),
+        bloqueada: this.estados.some(e => e.id === t.estadoId && e.estadoBloqueo)
+      }))
+    },
+
+    hayTareasDeTabla() {
+      return this.tareas.some(t => !this.esTrabajoContinuo(t))
+    },
+
+    // El trabajo continuo no tiene papelera en su lista: se elimina desde el detalle
+    puedeEliminarEnDetalle() {
+      const t = this.tareaDetalle
+      return !!t && this.esTrabajoContinuo(t) && !t.tareaProyectoId && this.puedeEliminarTarea(t)
     },
 
     sortedTareas() {
@@ -711,7 +763,9 @@ export default {
       document.addEventListener('visibilitychange', this.refrescarEnSegundoPlano)
     }
     this.temporizadorTiempo = setInterval(() => {
-      if (this.workmeterActivo && this.paginatedFilas.some(f => f.tareas.some(t => this.tareaEnCurso(t)))) this.ahoraMs = Date.now()
+      if (!this.workmeterActivo) return
+      const enPantalla = this.vistaActual === 'continuo' ? this.tareas : this.paginatedFilas.flatMap(f => f.tareas)
+      if (enPantalla.some(t => this.tareaEnCurso(t))) this.ahoraMs = Date.now()
     }, 1000)
     await this.inicializar()
     // Abrir detalle si viene en query params (por si el watch no lo pilló antes de cargar)
@@ -727,6 +781,11 @@ export default {
     // El backend manda la suma de los tramos de cronómetro (tiempoCronometroSegundos) y si hay uno corriendo (cronometroActivo).
     tareaEnCurso(tarea) {
       return !!tarea.cronometroActivo
+    },
+
+    // Con el Workmeter, el trabajo general sin completar se ve en «Trabajo continuo»
+    esTrabajoContinuo(tarea) {
+      return this.workmeterActivo && tarea.tipoSubcategoria === 'GENERAL' && !!tarea.subcategoriaId && !tarea.estadoFinal
     },
 
     // ---- Filas de trabajo general: una por tipo, desplegable por cliente ----
@@ -761,13 +820,16 @@ export default {
       return base + Math.max(0, (this.ahoraMs - this.tareasRecibidasEn) / 1000)
     },
 
+    // De ese tiempo, el del mes en curso. Si el mes ha cambiado desde que llegaron los datos, solo cuenta lo corrido en el nuevo.
+    segundosMesTarea(tarea) {
+      const inicio = inicioDeMes(this.ahoraMs)
+      const base = inicioDeMes(this.tareasRecibidasEn) === inicio ? tarea.tiempoCronometroMesSegundos || 0 : 0
+      if (!this.tareaEnCurso(tarea)) return base
+      return base + Math.max(0, (this.ahoraMs - Math.max(this.tareasRecibidasEn, inicio)) / 1000)
+    },
+
     formatearTiempo(segundos) {
-      const s = Math.max(0, Math.floor(segundos))
-      const h = Math.floor(s / 3600)
-      const m = Math.floor((s % 3600) / 60)
-      if (s === 0) return '0 min'
-      if (s < 60) return '< 1 min'
-      return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`
+      return formatearDuracion(segundos)
     },
 
     // El cronómetro solo lo maneja quien tiene la tarea asignada (el backend no deja controlar el de otro)
@@ -931,6 +993,9 @@ export default {
 
       // Si el usuario actual es admin, puede eliminar cualquier tarea
       if (this.esAdmin) return true
+
+      // Una repetitiva compartida es de todos: solo la elimina un administrador
+      if (this.esTrabajoContinuo(tarea) && !tarea.usuarioAsignadoId) return false
       
       // Si la tarea fue creada por un admin (nivel 1), solo admin puede eliminarla
       if (tarea.nivelAccesoCreador === 1) return false
@@ -1113,7 +1178,7 @@ export default {
           
           // Filtrar cliente
           if (this.columnFilters.cliente) {
-            const nombreCliente = (t.clienteRelacionadoNombre || t.clientePotencialNombre || '').toLowerCase()
+            const nombreCliente = [t.clienteRelacionadoNombre || t.clientePotencialNombre, t.clientePotencialCif].filter(Boolean).join(' ').toLowerCase()
             if (!nombreCliente.includes(this.columnFilters.cliente.toLowerCase())) return false
           }
           
@@ -1136,7 +1201,7 @@ export default {
       if (this.mostrarCompletadas) {
         resultado = resultado.filter(t => t.estadoNombre?.toLowerCase() === 'completada')
       } else {
-        resultado = resultado.filter(t => t.estadoNombre?.toLowerCase() !== 'completada')
+        resultado = resultado.filter(t => t.estadoNombre?.toLowerCase() !== 'completada' && !this.esTrabajoContinuo(t))
       }
       
       // Ordenar: tareas fijadas primero
@@ -1147,6 +1212,11 @@ export default {
       this.tareasFiltradas = resultado
     },
     
+    // Lo que se exporta es lo de la pestaña que se está viendo, en su orden
+    tareasAExportar() {
+      return this.vistaActual === 'continuo' ? this.$refs.continuo.filasOrdenadas.map(f => f.tarea) : this.sortedTareas
+    },
+
     async exportarExcel() {
       try {
         const ExcelJS = await cargarExcelJS()
@@ -1164,9 +1234,17 @@ export default {
           { header: 'Vencimiento', key: 'vencimiento', width: 15 },
           { header: 'Estado Final', key: 'estadoFinal', width: 12 }
         ]
+        // El trabajo continuo se sigue por meses: su exportación lleva el tiempo del mes y el acumulado
+        const conTiempo = this.vistaActual === 'continuo'
+        if (conTiempo) {
+          // Sin «Asignado a»: el trabajo continuo no es de nadie en particular
+          worksheet.columns = [...worksheet.columns.filter(c => c.key !== 'asignado').map(c => ({ header: c.header, key: c.key, width: c.width })),
+            { header: 'Este mes', key: 'tiempoMes', width: 16 },
+            { header: 'Acumulado', key: 'tiempoTotal', width: 16 }]
+        }
         
         // Añadir datos, en el orden en que se ven en pantalla
-        this.sortedTareas.forEach(tarea => {
+        this.tareasAExportar().forEach(tarea => {
           worksheet.addRow({
             titulo: tarea.titulo,
             categoria: tarea.categoriaNombre || '-',
@@ -1175,7 +1253,11 @@ export default {
             cliente: tarea.clienteRelacionadoNombre || tarea.clientePotencialNombre || '-',
             asignado: tarea.usuarioAsignadoNombre || '-',
             vencimiento: this.formatearFecha(tarea.fechaVencimiento) || '-',
-            estadoFinal: tarea.estadoFinal ? 'Completada' : 'Activa'
+            estadoFinal: tarea.estadoFinal ? 'Completada' : 'Activa',
+            ...(conTiempo && {
+              tiempoMes: this.formatearTiempo(this.segundosMesTarea(tarea)),
+              tiempoTotal: this.formatearTiempo(this.segundosTarea(tarea))
+            })
           })
         })
         
@@ -1410,12 +1492,18 @@ export default {
         if (this.$refs.estadisticas) {
           await this.$refs.estadisticas.cargarEstadisticas()
         }
+        return true
       } catch (error) {
         console.error('Error eliminando tarea:', error)
         this.mostrarMensaje('Error al eliminar la tarea', 'error')
       }
     },
     
+    // Si se elimina, el detalle se cierra: la tarea ya no existe
+    async handleEliminarDesdeDetalle(tarea) {
+      if (await this.handleEliminarTarea(tarea.id)) this.cerrarModalDetalle()
+    },
+
     async handleVerDetalle(tarea) {
       // Crear una copia de la tarea para forzar reactividad
       this.tareaDetalle = { ...tarea }

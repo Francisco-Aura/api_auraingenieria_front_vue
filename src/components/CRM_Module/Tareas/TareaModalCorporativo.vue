@@ -18,8 +18,8 @@
       <div class="modal-body">
         <form @submit.prevent="guardar" class="form-compact" novalidate>
           
-          <!-- Primera fila: Nombre, Cliente -->
-          <div class="row-1">
+          <!-- Columna izquierda: lo que se escribe -->
+          <div class="col-principal">
             <div class="form-group">
               <label><i class="fas fa-file-alt"></i> Nombre <span class="required">*</span></label>
               <input 
@@ -41,7 +41,7 @@
               
               <!-- Toggle cliente registrado / potencial -->
               <div class="cliente-tipo-toggle" :style="deProyecto ? 'pointer-events: none; opacity: 0.6' : null">
-                <button type="button" :class="['btn-tipo', !esPotencial ? 'active' : '']" @click="esPotencial = false; formulario.clientePotencialNombre = null">
+                <button type="button" :class="['btn-tipo', !esPotencial ? 'active' : '']" @click="esPotencial = false; formulario.clientePotencialNombre = null; formulario.clientePotencialCif = null">
                   <i class="fas fa-user-check"></i> Cliente registrado
                 </button>
                 <button type="button" :class="['btn-tipo', esPotencial ? 'active' : '']" @click="esPotencial = true; formulario.clienteRelacionadoId = null; busquedaCliente = ''">
@@ -76,36 +76,139 @@
                 </div>
               </div>
 
-              <!-- Texto libre para cliente potencial -->
-              <div v-if="esPotencial" class="input-with-icon cliente-input-wrapper">
-                <i class="fas fa-arrow-right cliente-arrow"></i>
+              <!-- Cliente potencial: nombre libre y, con el Workmeter, el CIF que lo identifica -->
+              <div v-if="esPotencial" class="potencial-fila">
+                <div class="input-with-icon cliente-input-wrapper">
+                  <i class="fas fa-arrow-right cliente-arrow"></i>
+                  <input
+                    type="text"
+                    v-model="formulario.clientePotencialNombre"
+                    :disabled="deProyecto"
+                    class="form-control"
+                    placeholder="Nombre del cliente potencial..."
+                    maxlength="200"
+                  />
+                </div>
                 <input
+                  v-if="workmeterActivo"
                   type="text"
-                  v-model="formulario.clientePotencialNombre"
+                  v-model="formulario.clientePotencialCif"
+                  :disabled="deProyecto"
+                  class="form-control potencial-cif"
+                  :class="{ 'input-error': errores.clientePotencialCif }"
+                  @input="errores.clientePotencialCif = ''"
+                  @blur="ordenarCif"
+                  placeholder="CIF / NIF"
+                  aria-label="CIF o NIF del cliente potencial"
+                  maxlength="30"
+                />
+              </div>
+              <small v-if="esPotencial && errores.clientePotencialCif" class="error-text"><i class="fas fa-exclamation-circle"></i> {{ errores.clientePotencialCif }}</small>
+              <small v-else-if="esPotencial && workmeterActivo && !deProyecto" class="ayuda-cif">El CIF se aplica también a las demás tareas de este cliente potencial.</small>
+            </div>
+
+            <!-- Fila CUPS: Punto de suministro (solo cuando hay cliente registrado) -->
+            <div class="row-cups" v-if="!esPotencial && formulario.clienteRelacionadoId">
+              <div class="form-group full-width">
+                <label><i class="fas fa-bolt"></i> Punto de suministro (CUPS)</label>
+                <select v-model="formulario.cups" class="form-control">
+                  <option :value="null">GENERAL</option>
+                  <option v-for="ps in puntosSuministroCliente" :key="ps.cups" :value="ps.cups">
+                    {{ ps.cups }}<span v-if="ps.direccion"> — {{ ps.direccion }}</span>
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Descripción: ocupa el alto que sobre -->
+            <div class="row-4 campo-descripcion">
+              <div class="form-group full-width">
+                <label><i class="fas fa-pen-fancy"></i> Descripción</label>
+                <textarea 
+                  v-model="formulario.descripcion" 
                   :disabled="deProyecto"
                   class="form-control"
-                  placeholder="Nombre del cliente potencial..."
-                  maxlength="200"
-                />
+                  rows="2"
+                  maxlength="10000"
+                  placeholder="Descripción detallada de la tarea..."
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Adjuntos -->
+            <div class="row-5">
+              <div class="form-group full-width">
+                <label><i class="fas fa-paperclip"></i> Adjuntos</label>
+                <div
+                  class="adjuntos-drop-zone"
+                  role="region"
+                  aria-label="Adjuntar archivos a la tarea"
+                  aria-describedby="adjuntos-drop-zone-hint"
+                  :class="{ 'drag-activo': dragActivo }"
+                  @dragover.prevent="onDragOver"
+                  @dragleave="onDragLeave"
+                  @drop.prevent="onDrop"
+                >
+                  <div v-if="dragActivo" class="drop-zone-overlay">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>Suelta los archivos aquí</span>
+                  </div>
+                  <input
+                    type="file"
+                    ref="fileInputCrear"
+                    multiple
+                    class="input-file-oculto"
+                    @change="onArchivosCrearSelected"
+                  />
+                  <div id="adjuntos-drop-zone-hint" class="drop-zone-hint">
+                    <i class="fas fa-cloud-upload-alt drop-zone-icon"></i>
+                    <span class="drop-zone-text">Arrastra archivos aquí o</span>
+                    <button type="button" class="btn-adjuntar-crear" @click="$refs.fileInputCrear.click()">
+                      <i class="fas fa-folder-open"></i> Seleccionar
+                    </button>
+                    <span class="drop-zone-limit">Máx. 10 MB por archivo</span>
+                  </div>
+                  <ul v-if="archivosACrear.length > 0" class="adjuntos-lista-crear">
+                    <li v-for="(f, idx) in archivosACrear" :key="idx">
+                      <i class="fas fa-file"></i>
+                      <span class="adjunto-nombre">{{ f.name }}</span>
+                      <span class="adjunto-size">{{ formatFileSize(f.size) }}</span>
+                      <button type="button" class="btn-remove-adjunto" @click="archivosACrear.splice(idx, 1)" title="Quitar">
+                        <i class="fas fa-times"></i>
+                      </button>
+                    </li>
+                  </ul>
+                  <div v-if="esEdicion" class="adjuntos-existentes-wrapper">
+                    <div class="adjuntos-existentes-header">Archivos ya adjuntados</div>
+                    <div v-if="cargandoAdjuntosExistentes" class="adjuntos-loading">
+                      <i class="fas fa-spinner fa-spin"></i> Cargando adjuntos...
+                    </div>
+                    <ul v-else-if="adjuntosExistentes.length > 0" class="adjuntos-lista-crear">
+                      <li v-for="adj in adjuntosExistentes" :key="adj.id">
+                        <span class="adjunto-nombre-existente" @click="descargarAdjuntoExistente(adj)">
+                          <i class="fas fa-file-download"></i> {{ adj.nombreArchivo }}
+                        </span>
+                        <button
+                          type="button"
+                          class="btn-remove-adjunto"
+                          :disabled="eliminandoAdjuntoId === adj.id"
+                          @click="eliminarAdjuntoExistente(adj)"
+                          title="Eliminar"
+                        >
+                          <i class="fas" :class="eliminandoAdjuntoId === adj.id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+                        </button>
+                      </li>
+                    </ul>
+                    <small v-else class="adjuntos-vacio">No hay adjuntos directos en esta tarea.</small>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Fila CUPS: Punto de suministro (solo cuando hay cliente registrado) -->
-          <div class="row-cups" v-if="!esPotencial && formulario.clienteRelacionadoId">
-            <div class="form-group full-width">
-              <label><i class="fas fa-bolt"></i> Punto de suministro (CUPS)</label>
-              <select v-model="formulario.cups" class="form-control">
-                <option :value="null">GENERAL</option>
-                <option v-for="ps in puntosSuministroCliente" :key="ps.cups" :value="ps.cups">
-                  {{ ps.cups }}<span v-if="ps.direccion"> — {{ ps.direccion }}</span>
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Segunda fila: Fechas, Prioridad, Repetir -->
-          <div class="row-2">
+          <!-- Columna derecha: lo que se elige -->
+          <div class="col-lateral">
+            <!-- Fechas -->
             <div class="form-group">
               <label><i class="fas fa-calendar-alt"></i> Fecha inicio</label>
               <div class="datetime-compact">
@@ -123,58 +226,62 @@
               </div>
             </div>
 
-            <div class="form-group">
-              <label><i class="fas fa-exclamation-triangle"></i> Prioridad</label>
-              <select v-model="formulario.prioridad" class="form-control prioridad-select" :class="`prioridad-selected-${formulario.prioridad}`">
-                <option :value="3">⬇ Baja</option>
-                <option :value="2">― Media</option>
-                <option :value="1">⬆ Alta</option>
-                <option :value="0">⚠ Urgente</option>
-              </select>
+            <div class="pareja">
+              <div class="form-group">
+                <label><i class="fas fa-exclamation-triangle"></i> Prioridad</label>
+                <select v-model="formulario.prioridad" class="form-control prioridad-select" :class="`prioridad-selected-${formulario.prioridad}`">
+                  <option :value="3">⬇ Baja</option>
+                  <option :value="2">― Media</option>
+                  <option :value="1">⬆ Alta</option>
+                  <option :value="0">⚠ Urgente</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label><i class="fas fa-sync"></i> Repetir</label>
+                <select v-model="formulario.repetir" class="form-control">
+                  <option value="">No repetir</option>
+                  <option value="diario">Diariamente</option>
+                  <option value="semanal">Semanalmente</option>
+                  <option value="mensual">Mensualmente</option>
+                  <option value="trimestral">Trimestralmente</option>
+                  <option value="semestral">Semestralmente</option>
+                  <option value="anual">Anualmente</option>
+                </select>
+              </div>
             </div>
 
-            <div class="form-group">
-              <label><i class="fas fa-sync"></i> Repetir</label>
-              <select v-model="formulario.repetir" class="form-control">
-                <option value="">No repetir</option>
-                <option value="diario">Diariamente</option>
-                <option value="semanal">Semanalmente</option>
-                <option value="mensual">Mensualmente</option>
-                <option value="anual">Anualmente</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Tercera fila: Asignación, Categoría y Opciones -->
-          <div class="row-3">
+            <!-- Asignación, categoría y opciones -->
             <div class="form-group">
               <label><i class="fas fa-user-check"></i> Asignada a</label>
-              <select v-model="formulario.usuarioAsignadoId" class="form-control">
-                <option :value="null">Sin asignar</option>
+              <select v-model="formulario.usuarioAsignadoId" class="form-control" :disabled="deTodos">
+                <option :value="null">{{ deTodos ? 'Todos' : 'Sin asignar' }}</option>
                 <option v-for="usuario in usuarios" :key="usuario.id" :value="usuario.id">
                   {{ usuario.nombre }}
                 </option>
               </select>
             </div>
 
-            <div class="form-group">
-              <label><i class="fas fa-list"></i> Categoría</label>
-              <select v-model="formulario.categoriaId" class="form-control" :disabled="deProyecto" @change="onCategoriaChange">
-                <option :value="null">Sin categoría</option>
-                <option v-for="categoria in categorias" :key="categoria.id" :value="categoria.id">
-                  {{ categoria.nombre }}
-                </option>
-              </select>
-            </div>
+            <div class="pareja">
+              <div class="form-group">
+                <label><i class="fas fa-list"></i> Categoría</label>
+                <select v-model="formulario.categoriaId" class="form-control" :disabled="deProyecto" @change="onCategoriaChange">
+                  <option :value="null">Sin categoría</option>
+                  <option v-for="categoria in categorias" :key="categoria.id" :value="categoria.id">
+                    {{ categoria.nombre }}
+                  </option>
+                </select>
+              </div>
 
-            <div class="form-group">
-              <label><i class="fas fa-tag"></i> Subcategoría</label>
-              <select v-model="formulario.subcategoriaId" class="form-control" :disabled="!formulario.categoriaId || deProyecto">
-                <option :value="null">Sin subcategoría</option>
-                <option v-for="subcategoria in subcategoriasFiltradas" :key="subcategoria.id" :value="subcategoria.id">
-                  {{ subcategoria.nombre }}
-                </option>
-              </select>
+              <div class="form-group">
+                <label><i class="fas fa-tag"></i> Subcategoría</label>
+                <select v-model="formulario.subcategoriaId" class="form-control" :disabled="!formulario.categoriaId || deProyecto">
+                  <option :value="null">Sin subcategoría</option>
+                  <option v-for="subcategoria in subcategoriasFiltradas" :key="subcategoria.id" :value="subcategoria.id">
+                    {{ subcategoria.nombre }}
+                  </option>
+                </select>
+              </div>
             </div>
 
             <div class="form-group options-group">
@@ -191,103 +298,16 @@
               </div>
             </div>
           </div>
-
-          <!-- Cuarta fila: Descripción -->
-          <div class="row-4">
-            <div class="form-group full-width">
-              <label><i class="fas fa-pen-fancy"></i> Descripción</label>
-              <textarea 
-                v-model="formulario.descripcion" 
-                :disabled="deProyecto"
-                class="form-control"
-                rows="2"
-                maxlength="10000"
-                placeholder="Descripción detallada de la tarea..."
-              ></textarea>
-            </div>
-          </div>
-
-          <!-- Quinta fila: Adjuntos -->
-          <div class="row-5">
-            <div class="form-group full-width">
-              <label><i class="fas fa-paperclip"></i> Adjuntos</label>
-              <div
-                class="adjuntos-drop-zone"
-                role="region"
-                aria-label="Adjuntar archivos a la tarea"
-                aria-describedby="adjuntos-drop-zone-hint"
-                :class="{ 'drag-activo': dragActivo }"
-                @dragover.prevent="onDragOver"
-                @dragleave="onDragLeave"
-                @drop.prevent="onDrop"
-              >
-                <div v-if="dragActivo" class="drop-zone-overlay">
-                  <i class="fas fa-cloud-upload-alt"></i>
-                  <span>Suelta los archivos aquí</span>
-                </div>
-                <input
-                  type="file"
-                  ref="fileInputCrear"
-                  multiple
-                  class="input-file-oculto"
-                  @change="onArchivosCrearSelected"
-                />
-                <div id="adjuntos-drop-zone-hint" class="drop-zone-hint">
-                  <i class="fas fa-cloud-upload-alt drop-zone-icon"></i>
-                  <span class="drop-zone-text">Arrastra archivos aquí o</span>
-                  <button type="button" class="btn-adjuntar-crear" @click="$refs.fileInputCrear.click()">
-                    <i class="fas fa-folder-open"></i> Seleccionar
-                  </button>
-                  <span class="drop-zone-limit">Máx. 10 MB por archivo</span>
-                </div>
-                <ul v-if="archivosACrear.length > 0" class="adjuntos-lista-crear">
-                  <li v-for="(f, idx) in archivosACrear" :key="idx">
-                    <i class="fas fa-file"></i>
-                    <span class="adjunto-nombre">{{ f.name }}</span>
-                    <span class="adjunto-size">{{ formatFileSize(f.size) }}</span>
-                    <button type="button" class="btn-remove-adjunto" @click="archivosACrear.splice(idx, 1)" title="Quitar">
-                      <i class="fas fa-times"></i>
-                    </button>
-                  </li>
-                </ul>
-                <div v-if="esEdicion" class="adjuntos-existentes-wrapper">
-                  <div class="adjuntos-existentes-header">Archivos ya adjuntados</div>
-                  <div v-if="cargandoAdjuntosExistentes" class="adjuntos-loading">
-                    <i class="fas fa-spinner fa-spin"></i> Cargando adjuntos...
-                  </div>
-                  <ul v-else-if="adjuntosExistentes.length > 0" class="adjuntos-lista-crear">
-                    <li v-for="adj in adjuntosExistentes" :key="adj.id">
-                      <span class="adjunto-nombre-existente" @click="descargarAdjuntoExistente(adj)">
-                        <i class="fas fa-file-download"></i> {{ adj.nombreArchivo }}
-                      </span>
-                      <button
-                        type="button"
-                        class="btn-remove-adjunto"
-                        :disabled="eliminandoAdjuntoId === adj.id"
-                        @click="eliminarAdjuntoExistente(adj)"
-                        title="Eliminar"
-                      >
-                        <i class="fas" :class="eliminandoAdjuntoId === adj.id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
-                      </button>
-                    </li>
-                  </ul>
-                  <small v-else class="adjuntos-vacio">No hay adjuntos directos en esta tarea.</small>
-                </div>
-              </div>
-            </div>
-          </div>
         </form>
       </div>
 
       <!-- Footer del modal -->
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" @click="cerrar" :disabled="guardando">
-          <i class="fas fa-times"></i>
           Cancelar
         </button>
         <button type="button" class="btn btn-primary" @click="guardar" :disabled="guardando">
           <i v-if="guardando" class="fas fa-spinner fa-spin"></i>
-          <i v-else :class="esEdicion ? 'fas fa-save' : 'fas fa-plus'"></i>
           {{ guardando ? 'Guardando...' : (esEdicion ? 'Guardar' : 'Crear') }}
         </button>
       </div>
@@ -301,6 +321,8 @@ import { textoError } from '@/utils/errores';
 import tareasApi from '@/services/tareasApi'
 import { fechaLocalISO, atajoDentroDe } from '@/utils/fechas'
 import CampoFecha from '@/components/comun/CampoFecha.vue'
+import { WORKMETER_ACTIVO } from '@/config/workmeter'
+import { normalizarCif, cifValido } from '@/utils/cif'
 
 export default {
   name: 'TareaModalCorporativo',
@@ -334,6 +356,7 @@ export default {
   },
   data() {
     return {
+      workmeterActivo: WORKMETER_ACTIVO,
       formulario: {
         id: null,
         titulo: '',
@@ -346,6 +369,7 @@ export default {
         fechaVencimiento: null,
         clienteRelacionadoId: null,
         clientePotencialNombre: null,
+        clientePotencialCif: null,
         cups: null,
         categoriaId: null,
         subcategoriaId: null,
@@ -374,6 +398,11 @@ export default {
   computed: {
     // Copia de una tarea del Planificador: título, descripción, categoría y cliente se cambian allí
     deProyecto() { return !!(this.tarea && this.tarea.tareaProyectoId) },
+    // Editando trabajo continuo (mientras siga en su categoría y tipo): es de todos y no se asigna
+    deTodos() {
+      return this.tarea?.tipoSubcategoria === 'GENERAL' && !this.tarea.tareaProyectoId && this.formulario.categoriaId === this.tarea.categoriaId
+        && this.formulario.subcategoriaId === this.tarea.subcategoriaId
+    },
     // Atajos del calendario del vencimiento (los pulsa la persona; nada se rellena solo)
     atajosVencimiento() {
       return [atajoDentroDe(1, 'Mañana'), atajoDentroDe(7, 'En una semana')]
@@ -437,6 +466,7 @@ export default {
           fechaVencimiento: this.tarea.fechaVencimiento || null,
           clienteRelacionadoId: this.tarea.clienteRelacionadoId || null,
           clientePotencialNombre: this.tarea.clientePotencialNombre || null,
+          clientePotencialCif: this.tarea.clientePotencialCif || null,
           cups: this.tarea.cups || null,
           categoriaId: this.tarea.categoriaId || null,
           subcategoriaId: this.tarea.subcategoriaId || null,
@@ -533,6 +563,7 @@ export default {
         this.puntosSuministroCliente = []
         this.esPotencial = false
         this.formulario.clientePotencialNombre = null
+        this.formulario.clientePotencialCif = null
         this.formulario.cups = null
         this.archivosACrear = []
         this.adjuntosExistentes = []
@@ -759,6 +790,21 @@ export default {
       return usuario.id ? parseInt(usuario.id) : null
     },
 
+    ordenarCif() {
+      this.formulario.clientePotencialCif = normalizarCif(this.formulario.clientePotencialCif) || null
+    },
+
+    // Workmeter: el CIF es lo que identifica a un cliente potencial. Las tareas que ya existían sin él se pueden seguir
+    // editando mientras sea el mismo potencial; en las que vienen del Planificador, el cliente no se toca aquí
+    errorCifPotencial() {
+      const nombre = (this.formulario.clientePotencialNombre || '').trim()
+      if (!this.workmeterActivo || !this.esPotencial || this.deProyecto || !nombre) return ''
+      const cif = normalizarCif(this.formulario.clientePotencialCif)
+      if (cif) return cifValido(cif) ? '' : 'El CIF debe tener entre 8 y 20 letras y números'
+      const yaEstabaSinCif = !!this.esEdicion && !this.tarea.clientePotencialCif && (this.tarea.clientePotencialNombre || '').trim() === nombre
+      return yaEstabaSinCif ? '' : 'Escribe el CIF del cliente potencial'
+    },
+
     guardar() {
       this.errores = {};
 
@@ -772,9 +818,13 @@ export default {
         })
         return
       }
-      
 
-      
+      const errorCif = this.errorCifPotencial()
+      if (errorCif) {
+        this.errores.clientePotencialCif = errorCif
+        return
+      }
+
       // Construir fechas completas manteniendo la zona horaria local
       if (this.fechaInicio && this.horaInicio) {
         // Crear string en formato ISO sin convertir a UTC
@@ -815,6 +865,8 @@ export default {
         usuarioAccionId: this.usuarioActualId(),
         clienteRelacionadoId: this.formulario.clienteRelacionadoId || null,
         clientePotencialNombre: this.esPotencial ? (this.formulario.clientePotencialNombre || null) : null,
+        // En blanco lo quita; sin mandarlo (null) el servidor conserva el que haya
+        clientePotencialCif: this.workmeterActivo && this.esPotencial && !this.deProyecto ? normalizarCif(this.formulario.clientePotencialCif) : null,
         cups: (!this.esPotencial && this.formulario.clienteRelacionadoId && this.formulario.cups) ? this.formulario.cups : null,
         categoriaId: this.formulario.categoriaId || null,
         subcategoriaId: this.formulario.subcategoriaId || null
@@ -838,6 +890,7 @@ export default {
       this.puntosSuministroCliente = []
       this.esPotencial = false
       this.formulario.clientePotencialNombre = null
+      this.formulario.clientePotencialCif = null
       this.formulario.cups = null
       this.archivosACrear = []
       this.adjuntosExistentes = []

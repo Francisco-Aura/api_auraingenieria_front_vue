@@ -126,14 +126,27 @@ export const tareasApi = {
     return response.data
   },
 
-  // Workmeter: cronómetro por tarea (tramos de tiempo). Solo existe en el backend con workmeter.activo.
-  async iniciarCronometro(tareaId) {
-    const response = await axios.post(`/tareas/tiempo/iniciar/${tareaId}`)
+  // Workmeter: el tiempo de una tarea mes a mes (de todas las personas), del más reciente al más antiguo.
+  async tiempoPorMeses(tareaId) {
+    const response = await axios.get(`/tareas/tiempo/meses/${tareaId}`)
     return response.data
   },
 
-  async pausarCronometro() {
-    const response = await axios.post('/tareas/tiempo/pausar')
+  // Workmeter: tiempo en actividades internas por persona y mes, en los seis meses hasta «hasta» (YYYY-MM-DD). Solo nivel 1.
+  async tiempoInternas(hasta) {
+    const response = await axios.get('/tareas/tiempo/internas', { params: { hasta } })
+    return response.data
+  },
+
+  // Workmeter: tiempo por cliente, tipo de trabajo, persona y mes, en los seis meses hasta «hasta» (YYYY-MM-DD). Solo nivel 1.
+  async tiempoClientes(hasta) {
+    const response = await axios.get('/tareas/tiempo/clientes', { params: { hasta } })
+    return response.data
+  },
+
+  // Workmeter: los CUPS que se han mirado trabajando en la tarea.
+  async obtenerCupsTrabajados(tareaId) {
+    const response = await axios.get(`/tareas/${tareaId}/cups-trabajados`)
     return response.data
   },
 

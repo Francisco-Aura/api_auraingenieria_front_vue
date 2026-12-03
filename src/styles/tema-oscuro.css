@@ -157,3 +157,14 @@ html.tema-oscuro .estado-badge[style*="255, 255, 255"] {
 html.tema-oscuro .prioridad-badge.prioridad-1 { background: #4a2326; color: #f58a8a; }
 html.tema-oscuro .prioridad-badge.prioridad-0 { background: #5c1a1a; color: #ff9e9e; }
 
+/* ===== Tareas: «Completar» en la tabla =====
+   Relleno para distinguirlo del ojo; en oscuro, verde claro con el tic oscuro (un tic blanco chocaba). */
+html.tema-oscuro .grupo-trabajo .btn-icon.btn-completar-rapido {
+  background: #88d38c;
+  border-color: #88d38c;
+  color: #12211a;
+}
+html.tema-oscuro .grupo-trabajo .btn-icon.btn-completar-rapido:hover:not(:disabled) {
+  background: #a6dfa9;
+  border-color: #a6dfa9;
+}
